@@ -21,6 +21,8 @@ html = require('./video-action.cjs')(html);
 html = require('./win-frame.cjs')(html);
 html = require('./win-navigation.cjs')(html);
 html = require('./maple-ui.cjs')(html);
+html = require('./director-ui.cjs')(html);
+html = require('./director.cjs')(html);
 // Serve the original UI from the private app origin. No arbitrary inline scripts.
 html = html.replace(/<script type="text\/plain" id="drag-helper">[\s\S]*?<\/script>/i,'')
   .replace(/<meta name="claude:search".*?>/,'')

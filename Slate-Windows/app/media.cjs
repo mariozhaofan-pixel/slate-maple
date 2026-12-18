@@ -129,4 +129,39 @@ async function runMedia(cmd,args,tools) {
     return {code:1,out:'',err:String(error.message||error).slice(0,2048)};
   }
 }
-module.exports={runMedia};
+// Called only for registered video contact sheets. A filename and a declared
+// grid alone must never authorize recycling a single frame. Estimate a seam at
+// every expected tile boundary, comparing it with neighbouring interior edges.
+async function matchesSheet(src,grid,ffmpeg){
+  if(!ffmpeg||!Array.isArray(grid)||grid.length!==2||!grid.every(n=>Number.isInteger(n)&&n>=2&&n<=100))return false;
+  const [cols,rows]=grid,w=cols*24,h=rows*20;
+  const format=/\.png$/i.test(src)?'png_pipe':/\.webp$/i.test(src)?'webp_pipe':/\.jpe?g$/i.test(src)?'jpeg_pipe':null;
+  if(!format)return false;
+  try{
+    const pixels=await run(ffmpeg,['-nostdin',...input,'-f',format,'-i',local(src),'-map','0:v:0','-frames:v','1',
+      '-an','-sn','-dn','-vf','scale='+w+':'+h+':flags=area,format=gray','-threads','1','-f','rawvideo','pipe:1'],
+      AbortSignal.timeout(8500),w*h);
+    if(pixels.length!==w*h)return false;
+    function seams(count,step,along,across,length){
+      // Composite sheets may have letterboxing at the same offset on each row.
+      const offsets=count>=4?[0,-1,1,-2,2,-3,3]:[0];
+      return offsets.some(offset=>{
+        let found=0;
+        for(let line=1;line<count;line++){
+          let edge=0,nearby=0,visible=0;
+          for(let j=0;j<length;j++){
+            const pos=(step*line+offset)*across+j*along;
+            const delta=Math.abs(pixels[pos]-pixels[pos-across]);
+            edge+=delta;
+            nearby+=Math.abs(pixels[pos-3*across]-pixels[pos-4*across])+Math.abs(pixels[pos+3*across]-pixels[pos+2*across]);
+            if(delta>13)visible++;
+          }
+          if(visible>length*.20&&edge>length*10&&edge>.80*nearby)found++;
+        }
+        return found>=Math.ceil((count-1)*(offset===0 ? .60 : .66));
+      });
+    }
+    return seams(cols,24,w,1,h)&&seams(rows,20,1,w,w);
+  }catch{return false}
+}
+module.exports={runMedia,matchesSheet};

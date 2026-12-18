@@ -14,6 +14,7 @@ npm test
 node tests/smoke.cjs
 node tests/folders.cjs
 node tests/linked.cjs
+node tests/director-e2e.cjs
 node tests/cast.cjs
 npm run build
 ```
@@ -32,6 +33,8 @@ npm run build
 - 普通视频导入只用缩略图。仅在右键单个视频选择「分析视频内容…」并确认后，才调用 `gpt-6.3-astra` 的原生客户端工具 `video_read`，按需提取最多 24 帧，最多请求 4 次，后续请求可能重发画面并计费。不发送音频、原片或文件路径。分析按量收费，结果先预览，由用户决定是否追加描述和标签。
 - `tools/cast-search.cjs` 支持角色与项目别名和组合搜索，`tools/cast-context.cjs` 在新素材识别时应用项目线索和角色范围。项目及角色的 aka 可使用中文顿号或英文逗号分隔多个别名。项目别名随库设置保留。
 - 1.2.1 沿用原版主体布局和交互动效。`tools/win-frame.cjs` 预留透明窗口栏，`tools/win-navigation.cjs` 处理网格与详情方向键。窗口按钮由 Electron 原生标题栏覆盖层绘制，网页截图仅包含应用内容。
+- `tools/slate-layout.json` 与导演 Skill 的 `scripts/slate-layout.json` 使用同一份分类定义。变更时同步更新两边。分类器在 `tools/director-model.cjs`，监控接入、项目分流和细分交互在 `tools/director-*.js`。导入的清单不构成路径授权。
+- 自动回收是来源只读规则之外的单独选项。主进程 `app/cleanup.cjs` 只核对用户本机明确开启的目录。按 `slate.cache/1` 登记代理、工具缓存或 `sheet` 多格视频拼图。`sheet` 必须位于 `制作台账/_缓存/视频拼图/`，提供 `grid: [列数, 行数]` 并通过本地像素网格检查。所有独立帧和旧 `frame` 记录跳过。所有缓存都要通过登记核验、稳定期、来源与内容校验和引用检查。`app/windows-bin.cjs` 在同一 NTFS 卷保留临时硬链接，核实 Windows 回收站的原路径、文件身份和长度后才解除保护。渲染器没有按任意路径回收文件的接口。
 - `tools/package.cjs` 通过独立临时目录封装 Electron、内置媒体工具及说明文件，创建免安装包和当前用户安装包。
 
 源包不含应用密钥、用户素材、node_modules 或用户账户配置。

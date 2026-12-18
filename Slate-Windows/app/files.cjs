@@ -5,14 +5,13 @@
 const node = require('node:fs');
 const io = node.promises;
 const path = require('node:path');
-const {allowed}=require('./sources.cjs');
+const {allowed,supported}=require('./sources.cjs');
 const slash = value => value.replaceAll('\\', '/');
 const key = value => slash(value).toLowerCase();
 const same = (a,b) => key(a) === key(b);
 const inside = (dir,p) => same(dir,p) || key(p).startsWith(key(dir) + '/');
 const inspect = p => node.lstatSync(p,{throwIfNoEntry:false});
 const types = s => ({isFile:s.isFile(), isDirectory:s.isDirectory(), isSymbolicLink:s.isSymbolicLink()});
-const media = /\.(?:png|jpe?g|webp|heic|heif|gif|bmp|tiff?|avif|mp4|mov|m4v|webm|mkv|avi|mp3|wav|m4a|aac|flac|ogg|aiff?|txt|md|pdf|docx?|pages|json|srt|rtf|csv|xlsx)$/i;
 function fail(code,detail) {
   throw Object.assign(new Error(code + ': ' + detail),{code});
 }
@@ -53,7 +52,7 @@ function createFiles({home,defaultLibrary,userData,shell}) {
   const isBackup=p=>same(path.dirname(p),home) && /^\.daoyantai\.json\.bak-\d{10,16}$/i.test(path.basename(p));
   const roster=p=>same(path.dirname(p),home+'/Downloads') && /^Slate 名[单單](?:-\d+)?\.json$/i.test(path.basename(p));
   let lib=absolute(defaultLibrary), chosen='';
-  let dirs=new Set(), files=new Set(), legacyDirs=new Set();
+  let dirs=new Set(), files=new Set(), legacyDirs=new Map();
   const temporaryDirs=new Set(), temporaryFiles=new Set();
   function scoped(p) {
     if(p.length<=3 || inside(p,home) || (privateDir && overlap(p,privateDir)) || isPointer(p) || isBackup(p))
@@ -83,13 +82,13 @@ function createFiles({home,defaultLibrary,userData,shell}) {
     return p;
   }
   function setSources(entries) {
-    const nextDirs=new Set(), nextFiles=new Set(), nextLegacy=new Set();
+    const nextDirs=new Set(), nextFiles=new Set(), nextLegacy=new Map();
     for(const entry of entries) {
       if(!entry || !['folder','file'].includes(entry.kind)) fail('EINVAL','授权类型无效');
       const p=validateSource(entry.path,true), st=inspect(p);
       if(st && (entry.kind==='folder' ? !st.isDirectory() : !st.isFile()))
         fail('EACCES','授权位置的类型已改变');
-      if(entry.kind==='folder' && entry.legacy) nextLegacy.add(key(p));
+      if(entry.kind==='folder' && entry.legacy) nextLegacy.set(key(p),entry.markdown===true);
       else (entry.kind==='folder'?nextDirs:nextFiles).add(key(p));
     }
     dirs=nextDirs; files=nextFiles; legacyDirs=nextLegacy;
@@ -123,10 +122,10 @@ function createFiles({home,defaultLibrary,userData,shell}) {
     } else if(!special && !inside(lib,p) && !(chosen && inside(chosen,p)) &&
        !files.has(key(p)) && !temporaryFiles.has(key(p)) &&
        !Array.from(dirs).some(d=>inside(d,p)) && !Array.from(temporaryDirs).some(d=>inside(d,p))) {
-      // A migrated watch grant only covers the root and its direct media
-      // files. An independent, explicit file or recursive grant wins above.
-      const root=legacyDirs.has(key(p));
-      if(!root && !(legacyDirs.has(key(path.dirname(p))) && allowed(path.basename(p),true)))
+      // Migrated watches cover direct media and optionally direct Markdown.
+      // An independent, explicit file or recursive grant wins above.
+      const root=legacyDirs.has(key(p)), parent=key(path.dirname(p));
+      if(!root && !(legacyDirs.has(parent) && allowed(path.basename(p),true,legacyDirs.get(parent))))
         fail('EACCES','路径未授权，请重新选择目录');
       const st=inspect(p);
       if(st && (root ? !st.isDirectory() : !st.isFile())) denied();
@@ -146,7 +145,7 @@ function createFiles({home,defaultLibrary,userData,shell}) {
       const switching=!same(root,lib);
       if(switching) {
         if(!same(root,chosen)) fail('EACCES','未选择此素材库');
-        if([...dirs,...files,...legacyDirs].some(p=>overlap(root,p))) fail('EACCES','新素材库不能与授权位置重叠');
+        if([...dirs,...files,...legacyDirs.keys()].some(p=>overlap(root,p))) fail('EACCES','新素材库不能与授权位置重叠');
         if(!node.lstatSync(root).isDirectory()) fail('ENOTDIR','请选择素材库目录');
       }
       if(ptr.watch) fail('EACCES','请通过授权列表管理监控目录');
@@ -186,7 +185,7 @@ function createFiles({home,defaultLibrary,userData,shell}) {
       if(files.has(key(p)) || temporaryFiles.has(key(p))) denied();
       let entries=await io.readdir(p,{withFileTypes:true});
       if(legacyDirs.has(key(p)) && !Array.from(dirs).some(d=>inside(d,p)))
-        entries=entries.filter(d=>d.isFile() && allowed(d.name,true));
+        entries=entries.filter(d=>d.isFile() && allowed(d.name,true,legacyDirs.get(key(p))));
       return entries.map(d=>({name:d.name,...types(d)}));
     },
     stat,lstat:stat,
@@ -232,7 +231,7 @@ function createFiles({home,defaultLibrary,userData,shell}) {
     shell:{
       async openPath(raw) {
         const p=check(raw);
-        if(!(await io.stat(p)).isDirectory() && !media.test(p)) fail('EACCES','只允许打开素材文件和文件夹');
+        if(!(await io.stat(p)).isDirectory() && !supported(p)) fail('EACCES','只允许打开素材文件和文件夹');
         const message=await shell.openPath(path.normalize(p));
         if(message) fail('EIO',message);
         return '';

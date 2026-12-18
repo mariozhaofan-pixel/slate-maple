@@ -9,7 +9,7 @@ const methods = new Set([
   'shell.trashItem', 'os.homedir', 'Menu.popup', 'window.getBounds',
   'window.show', 'ai.get', 'ai.set', 'ai.test', 'ai.json', 'ai.video', 'spawn', 'kill',
   'pickFolder', 'defaultLibrary', 'maple', 'startDrag', 'exportTray',
-  'sources.list','sources.pick','sources.add','sources.remove','sources.scan','sources.cancel'
+  'sources.list','sources.pick','sources.add','sources.remove','sources.scan','sources.cancel','sources.recycle','sources.recycleLog'
 ]);
 
 function pathForFile(file) {

@@ -6,6 +6,7 @@ const os = require('node:os');
 const cp = require('node:child_process');
 const {createFiles} = require('./files.cjs');
 const {createSources} = require('./sources.cjs');
+const {createCleanup} = require('./cleanup.cjs');
 const {exportTray,previousWatch} = require('./linked-io.cjs');
 const {createAI} = require('./ai.cjs');
 const {runMedia} = require('./media.cjs');
@@ -26,7 +27,7 @@ const icon = path.join(__dirname,'..','assets','Slate.ico');
 const home = posix(testHome||app.getPath('home'));
 const defaultLibrary = posix(path.join(testHome?path.join(home,'Videos'):app.getPath('videos'),'导演素材库'));
 const tasks = new Map();
-let win, files, sources, ai, maple, pendingClose, closing=false;
+let win, files, sources, cleanup, ai, maple, pendingClose, closing=false;
 protocol.registerSchemesAsPrivileged(['slate-app','slate-media'].map(scheme=>({scheme,privileges:{
   standard:true,secure:true,supportFetchAPI:true,corsEnabled:true,stream:scheme==='slate-media',codeCache:false
 }})));
@@ -155,7 +156,24 @@ async function dispatch(method,args){
     case 'sources.cancel':return sources.cancel();
     case 'sources.add':return sources.add(args[0],args[1]!==false);
     case 'sources.remove':return sources.remove(args[0]);
-    case 'sources.scan':return sources.scan();
+    case 'sources.scan':return cleanup.scan();
+    case 'sources.recycleLog':return cleanup.log();
+    case 'sources.recycle':{
+      const [requested,enable]=args;
+      const live=await sources.list();
+      const selected=live.find(s=>s.kind==='folder'&&!s.legacy&&s.path===requested);
+      if(!selected||typeof enable!=='boolean'||closing)error('EINVAL','请选择已授权的项目目录');
+      if(enable&&!selected.autoRecycle){
+        const before=files.library();
+        const reply=await dialog.showMessageBox(win,{type:'question',title:'自动回收制作缓存',
+          message:'允许 Slate 在此目录自动回收已核验的制作缓存？',
+          detail:path.normalize(selected.path)+'\n\n仅处理已登记的代理视频、多格视频拼图和工具缓存。保留所有独立帧，包括连续编号的单帧。需与原件校验一致、72 小时未变且未检出引用。文件只送至 Windows 回收站，不会自动清空。部分剪辑软件的引用无法从文件中识别。',
+          buttons:['取消','开启自动回收'],defaultId:0,cancelId:0,noLink:true});
+        if(reply.response!==1||before!==files.library()||closing)return sources.list();
+        if(!(await sources.list()).some(s=>s.path===selected.path&&s.createdAt===selected.createdAt))error('ECANCELED','授权已变化');
+      }
+      const next=await sources.setRecycle(selected.path,enable);cleanup.reset();return next;
+    }
     case 'exportTray':{
       const result=await exportTray(args[0],{files,sources,dialog,win,home,data});
       if(result.count)await shell.openPath(path.normalize(result.dir));
@@ -222,6 +240,7 @@ async function launch(){
   sources=createSources({dir:data,home,dialog,files,getWindow:()=>win,
     legacyWatch:previousWatch(files,home),visibleHelper:path.join(resources,'SlateClipboard.exe')});
   await sources.init();
+  cleanup=createCleanup({dir:data,files,sources,shell,ffmpeg:path.join(resources,'media','ffmpeg.exe'),helper:path.join(resources,'SlateClipboard.exe'),closing:()=>closing});
   maple=createMaple({
     reveal:file=>shell.showItemInFolder(file),
     drag:list=>win.webContents.startDrag({files:list,file:list[0],icon:nativeImage.createFromPath(icon).resize({width:64})})

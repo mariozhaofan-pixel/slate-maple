@@ -12,10 +12,14 @@ function key(p) {
 }
 function fail(code,detail){throw Object.assign(Error(code+': '+detail),{code});}
 const media=/\.(?:png|jpe?g|webp|heic|heif|gif|bmp|tiff?|avif|mp4|mov|m4v|webm|mkv|avi|mp3|wav|m4a|aac|flac|ogg|aiff?)$/i;
-const document=/\.(?:txt|md|pdf|docx?|pages|json|srt|rtf|csv|xlsx)$/i;
+const markdown=/\.(?:md|markdown)$/i;
+const document=/\.(?:txt|pdf|docx?|pages|json|srt|ass|vtt|rtf|csv|tsv|xlsx|fountain|prompt|edl)$/i;
 const ignored=/^(?:\.|~|\$|desktop\.ini$|thumbs\.db$|(?:node_modules|__MACOSX|__pycache__|cache|caches|tmp|temp|venv|system volume information|windows|program files(?: \(x86\))?|programdata|appdata|recycler|recovery|found\.\d+)$)|\.(?:crdownload|partial|filepart|download|tmp|part|temp|bak|swp)(?:\.[^.]+)?$/i;
 const time=n=>Number.isSafeInteger(n)&&n>=0?n:0;
-const allowed=(name,legacy)=>!ignored.test(name)&&(media.test(name)||(!legacy&&document.test(name)));
+const canRecycle=r=>r.kind==='folder'&&r.legacy===false;
+const supported=(name,legacy=false,includeMarkdown=false)=>media.test(name)||
+  ((!legacy||includeMarkdown===true)&&markdown.test(name))||(!legacy&&document.test(name));
+const allowed=(name,legacy,includeMarkdown)=>!ignored.test(name)&&supported(name,legacy,includeMarkdown);
 const mapLimited=async (items,fn)=>{
   let cursor=0;
   await Promise.all(Array.from({length:Math.min(12,items.length)},async()=>{
@@ -76,15 +80,17 @@ function createSources({dir,files,home,dialog,getWindow,legacyWatch,visibleHelpe
     queue=handle.catch(()=>{});
     return handle;
   }
-  async function commit(lib,next){
+  async function commit(lib,next,{grantsChanged=true}={}){
     const tmp=manifest+'.'+randomUUID()+'.tmp';
     await io.mkdir(dir,{recursive:true});
     try{
       await io.writeFile(tmp,JSON.stringify({v:1,library:lib,sources:next}),{flag:'wx',mode:0o600});
-      valid(lib);files.setSources(next);
+      valid(lib);
+      if(grantsChanged)files.setSources(next);
       try{await io.rename(tmp,manifest);}
-      catch(e){if(key(files.library())===lib)files.setSources(records);throw e;}
-      records=next;epoch++;
+      catch(e){if(grantsChanged&&key(files.library())===lib)files.setSources(records);throw e;}
+      records=next;
+      if(grantsChanged)epoch++;
       valid(lib);
     }finally{await io.unlink(tmp).catch(()=>{});}
   }
@@ -112,7 +118,11 @@ function createSources({dir,files,home,dialog,getWindow,legacyWatch,visibleHelpe
           !Number.isSafeInteger(r.since)||r.since<0||!Number.isSafeInteger(r.createdAt)||r.createdAt<0||
           typeof r.legacy!=='boolean')fail('EIO','本机授权记录无效，请检查 '+manifest);
       key(r.path);
-      records.push({path:r.path,kind:r.kind,legacy:r.legacy===true,since:time(r.since),createdAt:time(r.createdAt)});
+      const record={path:r.path,kind:r.kind,legacy:r.legacy,since:time(r.since),createdAt:time(r.createdAt)};
+      // Only the local manifest can opt a migrated watch into flat Markdown access.
+      if(r.kind==='folder'&&r.legacy&&r.markdown===true)record.markdown=true;
+      if(canRecycle(record)&&r.autoRecycle===true)record.autoRecycle=true;
+      records.push(record);
     }
     // If an authorized path has since become a junction, keep it visible for
     // removal but don't let it prevent access to unrelated folders.
@@ -191,6 +201,26 @@ function createSources({dir,files,home,dialog,getWindow,legacyWatch,visibleHelpe
       pending.clear();return status();
     });
   }
+  function setRecycle(p,enabled){
+    return serialize(async lib=>{
+      if(typeof enabled!=='boolean')fail('EINVAL','自动回收开关必须是布尔值');
+      const k=key(p),index=records.findIndex(r=>key(r.path)===k);
+      if(index<0||!canRecycle(records[index]))fail('EACCES','只能为已授权的递归文件夹设置自动回收');
+      const record={...records[index]};
+      if(enabled){
+        const root=files.validateSource(record.path,true);
+        const st=fs.lstatSync(root,{throwIfNoEntry:false});
+        if(st&&!st.isDirectory())fail('EACCES','授权位置已不是文件夹');
+        record.autoRecycle=true;
+      }else delete record.autoRecycle;
+      const next=records.slice();
+      next[index]=record;
+      // A preference edit must not cancel pending picks or block disabling
+      // a source that has gone offline or become a junction since approval.
+      await commit(lib,next,{grantsChanged:false});
+      return status();
+    });
+  }
   async function scan(){
     const {lib,version,roots}=await serialize(lib=>({lib,version:epoch,roots:status()}));
     const ensure=()=>{valid(lib);if(epoch!==version)fail('ECANCELED','授权范围已改变，请刷新');};
@@ -202,6 +232,9 @@ function createSources({dir,files,home,dialog,getWindow,legacyWatch,visibleHelpe
     roots.sort((a,b)=>a.since-b.since||b.path.length-a.path.length);
     try{
       const online=new Set(await visible.filter(roots.filter(x=>x.online).map(x=>x.path)));
+      // A flat watch with Markdown enabled covers its existing Markdown too.
+      // A recursive parent scanned first may still have a cutoff for those files.
+      const flatMarkdown=new Map(roots.filter(r=>r.markdown===true&&online.has(r.path)).map(r=>[key(r.path),r.path]));
       for(const source of roots){
         ensure();
         const root=source.path;
@@ -212,7 +245,8 @@ function createSources({dir,files,home,dialog,getWindow,legacyWatch,visibleHelpe
             const st=await io.lstat(p,{bigint:true});
             if(!st.isFile()||st.isSymbolicLink())return;
             seen.add(key(p));
-            entries.push({p,root,identity:st.ino?String(st.dev)+':'+String(st.ino):'',
+            const mdRoot=source.kind==='folder'&&source.since&&markdown.test(p)&&flatMarkdown.get(key(path.dirname(p)));
+            entries.push({p,root:mdRoot||root,identity:st.ino?String(st.dev)+':'+String(st.ino):'',
               st:{size:Number(st.size),mtimeMs:Number(st.mtimeMs),birthtimeMs:Number(st.birthtimeMs)}});
           }catch{errors++;}
         }
@@ -235,7 +269,7 @@ function createSources({dir,files,home,dialog,getWindow,legacyWatch,visibleHelpe
             if(e.isSymbolicLink()||ignored.test(e.name))continue;
             const p=current+'/'+e.name;
             if(e.isDirectory()&&!source.legacy)children.add(p);
-            else if(!e.isFile()||!allowed(e.name,source.legacy))continue;
+            else if(!e.isFile()||!allowed(e.name,source.legacy,source.markdown))continue;
             paths.push(p);
           }
           const found=await visible.filter(paths);
@@ -258,6 +292,6 @@ function createSources({dir,files,home,dialog,getWindow,legacyWatch,visibleHelpe
   function cancel(){
     return serialize(()=>{pending.clear();refreshGrants();return status();});
   }
-  return {init,list:()=>serialize(status),pick,acceptDrop:remember,add,remove,scan,cancel};
+  return {init,list:()=>serialize(status),pick,acceptDrop:remember,add,remove,setRecycle,scan,cancel};
 }
-module.exports={createSources,allowed};
+module.exports={createSources,allowed,supported};

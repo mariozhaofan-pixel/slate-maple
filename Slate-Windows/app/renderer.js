@@ -124,7 +124,8 @@
     startDrag: method('startDrag'), exportTray: method('exportTray'),
     sources: Object.freeze({
       list: method('sources.list'), pick: method('sources.pick'), add: method('sources.add'),
-      remove: method('sources.remove'), scan: method('sources.scan'), cancel: method('sources.cancel')
+      remove: method('sources.remove'), scan: method('sources.scan'), cancel: method('sources.cancel'),
+      recycle: method('sources.recycle'), recycleLog: method('sources.recycleLog')
     })
   });
 })();
