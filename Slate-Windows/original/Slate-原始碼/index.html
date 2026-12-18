@@ -1,0 +1,1845 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slate</title>
+<meta name="claude:search" content="Slate（原名導演台）是給 AI 影片創作者用的 Mac 桌面素材庫 App：把參考圖、場景圖、角色卡、生成片段、成片、聲音和文件搬進同一個素材庫資料夾，AI 自動分類，最新的排最前。幫角色標對一張圖，它就記成參考圖拿來認人，沒把握時先問你。每個素材都能按住直接拖進剪輯軟體、桌面或 Finder 的資料夾（拷貝一份，原檔不動），也能在 App 裡拖著排順序、拖到分類和專案上。總覽頁是黑白的毛玻璃配上會發光的資料夾卡片，專案和角色都能自己新增、改名、刪除；上傳托盤幫素材編號。類似 Eagle 圖庫或剪輯軟體的素材面板。">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":["full-access"]}</script>
+<style>
+@property --acc{syntax:'<color>';inherits:true;initial-value:#cfe0ea}
+:root{color-scheme:dark;--acc:#cfe0ea;--ink:#eef3f5;--mute:rgba(238,243,245,.64);--faint:rgba(238,243,245,.4);--panel:rgba(9,13,15,.9);--line:rgba(255,255,255,.1);--glass:rgba(255,255,255,.07);--ui:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang TC","Noto Sans TC","Helvetica Neue",sans-serif;--num:"DIN Condensed","Avenir Next Condensed","Arial Narrow",Impact,"PingFang TC",sans-serif;transition:--acc .8s ease}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#05080a;color:var(--ink);font:14px/1.5 var(--ui);overflow:hidden;-webkit-font-smoothing:antialiased;user-select:none}
+html.vibrant body{background:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+input,textarea,select{user-select:text}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+svg{flex:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#bg{position:fixed;inset:0;background:linear-gradient(180deg,#081214,#020405 75%)}
+html.vibrant #bg{background:linear-gradient(180deg,rgba(8,18,20,.7),rgba(2,4,5,.82) 75%)}
+#glow{position:fixed;inset:0;background:radial-gradient(120% 75% at 50% -18%,color-mix(in srgb,var(--acc) 62%,transparent),color-mix(in srgb,var(--acc) 16%,transparent) 42%,transparent 72%);opacity:.75}
+#aur{position:fixed;inset:0;opacity:0;transition:opacity .8s;background:radial-gradient(55% 48% at 12% -6%,rgba(255,107,139,.55),transparent 70%),radial-gradient(50% 45% at 46% -12%,rgba(39,196,154,.6),transparent 70%),radial-gradient(55% 50% at 86% -8%,rgba(143,134,255,.6),transparent 70%),radial-gradient(40% 40% at 70% 10%,rgba(69,168,255,.35),transparent 70%)}
+html.aur #aur{opacity:1}html.aur{--tint:6%}html.aur #glow{opacity:.25}
+#glow{transition:opacity .8s}
+/* 總覽是黑白的：一層不帶顏色的底蓋住彩色的光，上面只留一抹白光 */
+#mono{position:fixed;inset:0;opacity:0;transition:opacity .8s;background:radial-gradient(120% 70% at 50% -20%,rgba(255,255,255,.2),rgba(255,255,255,.045) 44%,transparent 72%),linear-gradient(180deg,#121213,#030303 75%)}
+html.vibrant #mono{background:radial-gradient(120% 70% at 50% -20%,rgba(255,255,255,.2),rgba(255,255,255,.045) 44%,transparent 72%),linear-gradient(180deg,rgba(18,18,19,.9),rgba(3,3,3,.94) 75%)}
+html.mono #mono{opacity:1}html.mono{--tint:7%;--panel:rgba(10,10,11,.92)}
+#stars{position:fixed;inset:0;width:100%;height:100%}
+#app{position:fixed;inset:0;display:flex;padding:10px}
+#shell{flex:1;display:flex;border-radius:26px;background:linear-gradient(180deg,color-mix(in srgb,var(--acc) var(--tint,30%),rgba(255,255,255,.05)),color-mix(in srgb,var(--acc) 9%,rgba(255,255,255,.03)) 60%,rgba(255,255,255,.03));backdrop-filter:blur(26px) saturate(150%);-webkit-backdrop-filter:blur(26px) saturate(150%);border:1px solid rgba(255,255,255,.13);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 30px 80px rgba(0,0,0,.45);overflow:clip}
+</style>
+<div id="bg"></div><div id="glow"></div><div id="aur"></div><div id="mono"></div><canvas id="stars"></canvas>
+
+<div id="app"><div id="shell">
+
+<style>
+#nav{width:214px;flex:none;display:flex;flex-direction:column;padding:50px 0 14px 12px;transition:width .35s cubic-bezier(.2,.8,.2,1)}
+.brand{display:flex;align-items:center;gap:10px;padding:0 12px 0 4px;-webkit-app-region:drag;app-region:drag}
+.logo{width:40px;height:40px;border-radius:12px;flex:none;background:linear-gradient(180deg,#fff,#e9ecee);display:grid;place-items:center;box-shadow:0 0 22px color-mix(in srgb,var(--acc) 40%,transparent),0 4px 12px rgba(0,0,0,.35)}
+.bn{font:700 26px/1 var(--num);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;padding-top:5px}
+.bn small{display:block;font:500 11px/1.2 var(--ui);color:var(--mute);letter-spacing:0;text-transform:none;margin-top:-1px}
+#mini{margin-left:auto;width:26px;height:26px;border-radius:50%;border:0;background:rgba(255,255,255,.16);display:grid;place-items:center;-webkit-app-region:no-drag;app-region:no-drag;transition:transform .3s}
+#navlist{flex:1;overflow-y:auto;scrollbar-width:none;padding:20px 0}
+.ni{position:relative;display:flex;align-items:center;gap:10px;width:calc(100% - 12px);height:44px;margin:0 12px 6px 0;padding:0 10px 0 8px;border:0;border-radius:14px;background:rgba(255,255,255,.08);color:var(--ink);font-weight:650;font-size:14px;text-align:left;transition:background .2s}
+.ni:hover{background:rgba(255,255,255,.15)}
+.ni .ic{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--c) 24%,transparent);color:var(--c)}
+.ni .lb{white-space:nowrap;overflow:hidden}
+.ni .n{margin-left:auto;font-size:12px;font-weight:600;color:var(--mute);font-variant-numeric:tabular-nums}
+.ni.on{width:100%;margin-right:0;border-radius:14px 0 0 14px;background:var(--panel)}
+.ni.on .ic{background:var(--c);color:#071013;box-shadow:0 0 18px color-mix(in srgb,var(--c) 60%,transparent)}
+.ni.on::before,.ni.on::after{content:"";position:absolute;right:0;width:18px;height:18px;pointer-events:none}
+.ni.on::before{top:-18px;background:radial-gradient(circle at 0 0,transparent 17.5px,var(--panel) 18px)}
+.ni.on::after{bottom:-18px;background:radial-gradient(circle at 0 100%,transparent 17.5px,var(--panel) 18px)}
+.ni.in{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c) 70%,transparent)}
+.foot{display:flex;flex-direction:column;gap:6px;padding:0 12px 0 0}
+.foot .ni{width:100%;margin:0}
+#prog{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:14px;background:rgba(0,0,0,.25);font-size:12px;color:var(--mute)}
+#prog[hidden]{display:none}
+#prog b{color:var(--ink);font-weight:650}
+#prog button{margin-left:auto;width:26px;height:26px;border-radius:8px;border:0;background:rgba(255,255,255,.1);display:grid;place-items:center}
+.sp{width:14px;height:14px;border-radius:50%;border:2px solid rgba(255,255,255,.2);border-top-color:var(--acc);animation:rot .8s linear infinite;flex:none}
+@keyframes rot{to{transform:rotate(360deg)}}
+#shell.mini #nav{width:78px}
+#shell.mini .bn,#shell.mini .ni .lb,#shell.mini .ni .n,#shell.mini #prog span:not(.sp),#shell.mini #prog b{display:none}
+#shell.mini .brand{flex-direction:column;padding-right:12px}
+#shell.mini #mini{margin:0;transform:rotate(180deg)}
+#shell.mini .ni{justify-content:center;padding:0}
+#shell.mini .ni.on{padding-right:12px}
+#shell.mini #prog{justify-content:center;padding:8px 0}
+#shell.mini #prog button{display:none}
+</style>
+<nav id="nav" aria-label="分類">
+  <div class="brand"><div class="logo" id="logo"></div><div class="bn">Slate<small>素材庫</small></div><button id="mini" title="收合側欄"></button></div>
+  <div id="navlist"></div>
+  <div class="foot">
+    <div id="prog" hidden><span class="sp"></span><span id="pt"></span><button id="pp" title="暫停識別"></button></div>
+    <button class="ni" id="setb" style="--c:#dfe6ec"><span class="ic"></span><span class="lb">設定</span></button>
+  </div>
+</nav>
+
+<style>
+#panel{flex:1;position:relative;margin:10px 10px 10px 0;background:var(--panel);border-radius:22px;display:flex;flex-direction:column;overflow:clip;box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+#top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;padding:22px 26px 12px;-webkit-app-region:drag;app-region:drag}
+#top button,#top input,#top .search,#top select{-webkit-app-region:no-drag;app-region:no-drag}
+.ttl{display:flex;align-items:center;gap:13px}
+.ttl .ic{width:42px;height:42px;border-radius:13px;flex:none;background:color-mix(in srgb,var(--acc) 22%,transparent);color:var(--acc);display:grid;place-items:center;box-shadow:0 0 34px color-mix(in srgb,var(--acc) 35%,transparent)}
+h1{margin:0;font-size:26px;line-height:1.1;font-weight:760;letter-spacing:-.01em}
+.sub{color:var(--mute);font-size:12.5px;margin-top:3px;display:flex;align-items:center;gap:8px}
+.sub button{border:0;background:rgba(255,255,255,.1);border-radius:999px;padding:1px 9px;font-size:12px}
+.tools{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+/* 搜尋框：點進去會變寬、有一道光沿著邊框繞；打字時底下掃過一道光；交給 AI 找的時候光繞得很快 */
+@property --sa{syntax:'<angle>';inherits:false;initial-value:0deg}
+.search{position:relative;display:flex;align-items:center;gap:8px;height:38px;padding:0 6px 0 12px;width:min(300px,52vw);border-radius:12px;background:var(--glass);border:1px solid var(--line);color:var(--mute);transition:border-color .25s,background .25s,width .55s cubic-bezier(.2,.9,.25,1.12),box-shadow .45s}
+.search::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1.5px;background:conic-gradient(from var(--sa),transparent 0 58%,color-mix(in srgb,var(--acc) 75%,transparent) 78%,#fff 90%,transparent 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:0;transition:opacity .45s;pointer-events:none}
+.search::after{content:"";position:absolute;left:36px;right:14px;bottom:5px;height:1.5px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--acc) 35%,#fff 50%,var(--acc) 65%,transparent);background-size:220% 100%;opacity:0;pointer-events:none}
+.search:focus-within{width:min(440px,62vw);border-color:transparent;background:rgba(255,255,255,.1);box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 9%,transparent),0 12px 44px color-mix(in srgb,var(--acc) 20%,transparent)}
+.search:focus-within::before{opacity:1;animation:orbit 3.6s linear infinite}
+.search.ai{border-color:transparent;box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 12%,transparent),0 0 46px color-mix(in srgb,var(--acc) 34%,transparent)}
+.search.ai::before{opacity:1;animation:orbit .95s linear infinite}
+.search.tk::after{animation:scan .55s ease-out}
+@keyframes orbit{to{--sa:360deg}}
+@keyframes scan{0%{opacity:.95;background-position:110% 0}100%{opacity:0;background-position:-110% 0}}
+#sic{display:grid;transition:transform .55s cubic-bezier(.3,1.6,.4,1),color .3s}
+.search:focus-within #sic,.search.has #sic{color:var(--ink)}
+.search:focus-within #sic{transform:scale(1.14) rotate(-10deg)}
+.search.ai #sic{animation:sicp .95s ease-in-out infinite}
+@keyframes sicp{50%{transform:scale(1.28) rotate(8deg)}}
+.search input{flex:1;background:none;border:0;outline:0;font-size:14px;color:var(--ink)}
+.search input::placeholder{color:var(--faint)}
+.kbd{font-size:11px;padding:2px 7px;border-radius:7px;background:rgba(255,255,255,.08);color:var(--faint);white-space:nowrap;transition:background .3s,color .3s}
+.kbd.pop{animation:pop .36s cubic-bezier(.3,1.4,.4,1) both}
+.search.has .kbd,.search.ai .kbd{background:color-mix(in srgb,var(--acc) 28%,transparent);color:var(--ink)}
+.btn{height:38px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--glass);display:inline-flex;align-items:center;justify-content:center;gap:7px;font-weight:650;font-size:13px;white-space:nowrap;transition:background .2s,transform .1s}
+.btn:hover{background:rgba(255,255,255,.13)}
+.btn:active{transform:scale(.97)}
+.btn.pri{background:var(--acc);color:#061012;border-color:transparent;box-shadow:0 8px 26px color-mix(in srgb,var(--acc) 38%,transparent)}
+.btn.pri:hover{filter:brightness(1.08)}
+.btn.danger{background:#ff5d6c;color:#1a0507;border-color:transparent}
+.btn.sm{height:32px;padding:0 11px;font-size:12.5px;border-radius:10px}
+.ib{width:34px;height:34px;border-radius:10px;border:0;background:rgba(255,255,255,.08);display:grid;place-items:center}
+.ib:hover{background:rgba(255,255,255,.15)}
+.seg{display:flex;padding:3px;border-radius:12px;background:var(--glass);border:1px solid var(--line)}
+.seg button{height:30px;padding:0 10px;border:0;border-radius:9px;background:none;color:var(--mute);font-size:12.5px;font-weight:600;white-space:nowrap}
+.seg button.on{background:rgba(255,255,255,.13);color:var(--ink)}
+#projs{display:flex;gap:6px;padding:0 26px 12px;flex-wrap:wrap}
+#projs[hidden]{display:none}
+.pj{height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--mute);font-size:12.5px;font-weight:600;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.pj i{width:7px;height:7px;border-radius:50%;background:var(--pc,#fff)}
+.pj:hover{color:var(--ink)}
+.pj.on{background:rgba(255,255,255,.11);color:var(--ink);border-color:rgba(255,255,255,.22)}
+.pj .c{font-weight:500;color:var(--faint);font-variant-numeric:tabular-nums}
+#pop{position:absolute;z-index:20;top:66px;right:26px;width:300px;padding:8px;border-radius:16px;background:rgba(24,30,33,.82);backdrop-filter:blur(30px) saturate(160%);-webkit-backdrop-filter:blur(30px) saturate(160%);border:1px solid rgba(255,255,255,.14);box-shadow:0 20px 60px rgba(0,0,0,.5)}
+#pop[hidden]{display:none}
+#pop button{display:flex;gap:12px;align-items:flex-start;width:100%;padding:10px;border:0;border-radius:11px;background:none;text-align:left}
+#pop button:hover{background:rgba(255,255,255,.08)}
+#pop b{display:block;font-size:13.5px}
+#pop span{font-size:12px;color:var(--mute);line-height:1.4}
+#pop .pi{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--acc) 22%,transparent);color:var(--acc);flex:none}
+</style>
+<main id="panel">
+  <header id="top">
+    <div class="ttl"><div class="ic" id="tic"></div><div><h1 id="tt">最近</h1><div class="sub" id="ts"></div></div></div>
+    <div class="tools">
+      <label class="search" title="⌘F"><span id="sic"></span><input id="q" placeholder="搜尋，或描述要找的素材" autocomplete="off" spellcheck="false"><span class="kbd" id="qk">⌘F</span></label>
+      <div class="seg" id="sort"><button data-s="created" class="on" title="照檔案建立的時間，最新的排最前">最新建立</button><button data-s="added" title="照搬進素材庫的時間，最新的排最前">最近匯入</button><button data-s="ord" title="照你自己排的順序。按住卡片拖到想要的位置就能排；新素材一樣會出現在最前面">自訂順序</button></div>
+      <button class="btn pri" id="impb"></button>
+    </div>
+  </header>
+  <div id="projs"></div>
+  <div id="pop" hidden></div>
+
+<style>
+#rail{display:flex;gap:8px;padding:0 26px 14px;overflow-x:auto;scrollbar-width:none;flex:none}
+#rail[hidden]{display:none}
+.ch{flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;width:70px;padding:0;border:0;background:none;color:var(--mute);font-size:11.5px;font-weight:600}
+.ch .av{width:54px;height:54px;border-radius:50%;background:#18211f;background-size:auto 150%;background-position:12% 30%;border:2px solid rgba(255,255,255,.08);display:grid;place-items:center;font-weight:750;color:var(--ink);font-size:17px;transition:box-shadow .2s,border-color .2s,transform .2s}
+.ch .nm{max-width:70px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch .nm em{font-style:normal;color:var(--faint);margin-left:3px}
+.ch:hover .av{border-color:rgba(255,255,255,.3)}
+.ch.on{color:var(--ink)}
+.ch.add .av{border-style:dashed;background:none;color:var(--faint)}
+.ch.add:hover .av{color:var(--ink);border-color:var(--acc)}
+.ch.on .av{border-color:var(--acc);box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 22%,transparent),0 0 24px color-mix(in srgb,var(--acc) 40%,transparent)}
+#bulk{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 26px 12px;padding:8px 10px 8px 14px;border-radius:14px;background:color-mix(in srgb,var(--acc) 14%,rgba(255,255,255,.04));border:1px solid color-mix(in srgb,var(--acc) 40%,transparent)}
+#bulk[hidden]{display:none}
+#bulk b{margin-right:6px;font-size:13px}
+#bulk select,#bulk button{height:32px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.25);padding:0 10px;font-size:12.5px;font-weight:600}
+#bulk select option{background:#151b1e}
+#bulk .x{margin-left:auto}
+#scroll{flex:1;overflow-y:auto;padding:2px 26px 130px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.15) transparent}
+#grid{position:relative;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:16px}
+/* 在 Slate 裡面拖：要插進去的位置（一條發光的線）、被拖的卡片變淡、可以放的分類／專案／角色／托盤亮起來 */
+#ins{position:absolute;width:4px;border-radius:3px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.45),0 0 16px 3px color-mix(in srgb,var(--acc) 80%,#fff);pointer-events:none;z-index:3;animation:insin .16s ease-out}
+@keyframes insin{from{opacity:0;transform:scaleY(.6)}}
+.card.lift{opacity:.36;filter:saturate(.5)}
+html.indrag .card:hover{transform:none}
+.ni.dropt{background:color-mix(in srgb,var(--c) 30%,rgba(255,255,255,.08));box-shadow:inset 0 0 0 2px var(--c),0 0 22px color-mix(in srgb,var(--c) 45%,transparent)}
+.pj.dropt{color:var(--ink);border-color:var(--pc,#fff);background:color-mix(in srgb,var(--pc,#fff) 26%,transparent);box-shadow:0 0 18px color-mix(in srgb,var(--pc,#fff) 40%,transparent)}
+.ch.dropt{color:var(--ink)}
+.ch.dropt .av{border-color:#fff;transform:scale(1.08);box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 30%,transparent),0 0 26px color-mix(in srgb,var(--acc) 55%,transparent)}
+#tray.dropt{border-color:var(--acc);box-shadow:0 24px 60px rgba(0,0,0,.5),0 0 0 2px var(--acc),0 0 30px color-mix(in srgb,var(--acc) 40%,transparent)}
+/* 換分類、搜尋、換排序時，前面幾張卡片依序浮上來 */
+#grid.enter .card{animation:cin .36s cubic-bezier(.2,.8,.2,1) backwards}
+@keyframes cin{from{opacity:0;transform:translateY(12px) scale(.965)}}
+.card{position:relative;border-radius:16px;overflow:hidden;background:linear-gradient(145deg,#141c1f,#0c1113);aspect-ratio:16/10;cursor:pointer;outline:1px solid rgba(255,255,255,.07);outline-offset:0;transition:transform .2s,outline-color .2s,box-shadow .2s;content-visibility:auto;contain-intrinsic-size:220px 140px}
+.card:hover,.card.hov{transform:translateY(-2px);outline-color:color-mix(in srgb,var(--c) 70%,transparent);box-shadow:0 14px 40px rgba(0,0,0,.4),0 0 0 1px color-mix(in srgb,var(--c) 30%,transparent)}
+.card.sel{outline:2px solid var(--acc);outline-offset:2px}
+.card img,.card video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .35s}
+.card img.ok,.card video{opacity:1}
+.card .ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px 12px 40px;color:var(--c);background:radial-gradient(90% 90% at 50% 30%,color-mix(in srgb,var(--c) 22%,transparent),transparent 70%)}
+.card .ph.bad{color:#ff8d98;background:radial-gradient(90% 90% at 50% 30%,rgba(255,93,108,.16),transparent 70%)}
+.card .ph span{font-size:11.5px;color:var(--mute);text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.card .dot{position:absolute;top:9px;left:9px;height:22px;padding:0 9px 0 7px;border-radius:999px;background:rgba(0,0,0,.45);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);display:flex;align-items:center;gap:6px;font-size:11px;font-weight:650;border:1px solid rgba(255,255,255,.1)}
+.card .dot i{width:7px;height:7px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c)}
+.card .add{position:absolute;top:7px;right:7px;width:30px;height:30px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.45);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);display:grid;place-items:center;opacity:0;transition:opacity .15s;font-size:12.5px;font-weight:800}
+.card:hover .add,.card.hov .add,.card:focus-visible .add,.card .add.in{opacity:1}
+.card .add.in{background:var(--acc);color:#061012;border-color:transparent}
+.card .new{position:absolute;top:15px;right:46px;width:7px;height:7px;border-radius:50%;background:#fff;box-shadow:0 0 10px #fff}
+.card .meta{position:absolute;left:0;right:0;bottom:0;padding:28px 12px 10px;background:linear-gradient(transparent,rgba(0,0,0,.82));font-size:12.5px}
+.card .d{font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .k{display:flex;gap:5px;margin-top:5px;overflow:hidden;height:19px}
+.tag{font-size:11px;line-height:19px;padding:0 7px;border-radius:999px;background:rgba(255,255,255,.15);white-space:nowrap;font-weight:600}
+.tag.t{margin-left:auto;background:rgba(0,0,0,.5)}
+.tag.ai{background:color-mix(in srgb,var(--acc) 40%,transparent)}
+.tag.er{background:rgba(255,93,108,.45)}
+.tag.ask{background:rgba(255,181,71,.5);color:#fff}
+/* 拖動：卡片上的提示、托盤的「全部拖出」、詳情的「拖出」（拖曳小幫手跑起來才顯示，html.dragok） */
+.card .dgh{position:absolute;right:9px;bottom:52px;height:22px;padding:0 9px 0 6px;border-radius:999px;background:rgba(0,0,0,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.14);display:none;align-items:center;gap:4px;font-size:11px;font-weight:650;color:rgba(255,255,255,.9);pointer-events:none}
+html.dragok .card:hover .dgh,html.dragok .card.hov .dgh{display:flex}
+.tdrag{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:60px;height:48px;border-radius:11px;border:1.5px dashed color-mix(in srgb,var(--acc) 60%,transparent);color:var(--acc);font-size:10.5px;font-weight:700;cursor:grab;transition:background .15s}
+.tdrag:hover,.tdrag.hov{background:color-mix(in srgb,var(--acc) 16%,transparent)}
+html:not(.dragok) .tdrag{display:none}
+.fnr{display:flex;align-items:center;gap:10px}
+.fnr .fn{flex:1}
+.ddrag{flex:none;display:none;align-items:center;gap:5px;height:30px;padding:0 11px 0 8px;border-radius:10px;border:1.5px dashed color-mix(in srgb,var(--c) 65%,transparent);color:var(--c);font-size:12px;font-weight:700;cursor:grab;transition:background .15s}
+html.dragok .ddrag{display:inline-flex}
+.ddrag:hover,.ddrag.hov{background:color-mix(in srgb,var(--c) 16%,transparent)}
+.ch.ask .av{border-color:#ffb547;color:#ffb547;border-style:dashed}
+.card.busy::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.12) 50%,transparent 70%);background-size:250% 100%;animation:sh 1.4s linear infinite;pointer-events:none}
+@keyframes sh{from{background-position:120% 0}to{background-position:-120% 0}}
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;padding:70px 20px;color:var(--mute)}
+.empty .eic{width:76px;height:76px;border-radius:24px;display:grid;place-items:center;color:var(--acc);background:color-mix(in srgb,var(--acc) 16%,transparent);box-shadow:0 0 60px color-mix(in srgb,var(--acc) 30%,transparent)}
+.empty h2{margin:4px 0 0;color:var(--ink);font-size:19px}
+.empty p{margin:0;max-width:440px;font-size:13.5px}
+.more{display:block;margin:22px auto 0}
+.demo-note{font-size:11.5px;color:var(--faint);margin:0 0 10px}
+</style>
+  <div id="rail" hidden></div>
+  <div id="bulk" hidden></div>
+  <div id="scroll"><p class="demo-note" id="dnote" hidden>預覽畫面：下面是示意素材，安裝成 App 後換成你的檔案。</p><div id="home"></div><div id="grid"></div><div id="emp"></div></div>
+
+<style>
+#drawer{position:absolute;top:0;right:0;bottom:0;width:min(430px,94%);z-index:8;display:flex;flex-direction:column;background:rgba(18,24,27,.74);backdrop-filter:blur(34px) saturate(170%);-webkit-backdrop-filter:blur(34px) saturate(170%);border-left:1px solid rgba(255,255,255,.12);box-shadow:-30px 0 80px rgba(0,0,0,.45);transform:translateX(105%);visibility:hidden;transition:transform .38s cubic-bezier(.2,.8,.2,1),visibility 0s .38s}
+#drawer.open{transform:none;visibility:visible;transition:transform .38s cubic-bezier(.2,.8,.2,1)}
+.dh{display:flex;align-items:center;gap:8px;padding:16px 16px 10px 18px}
+.pill{display:inline-flex;align-items:center;gap:7px;height:26px;padding:0 11px 0 9px;border-radius:999px;background:color-mix(in srgb,var(--c) 22%,transparent);color:var(--c);font-weight:700;font-size:12px}
+.pill i{width:7px;height:7px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c)}
+.dh .ib{margin-left:auto}
+.pv{margin:0 16px;border-radius:16px;overflow:hidden;background:#0b1012;min-height:200px;max-height:42vh;display:grid;place-items:center;position:relative;border:1px solid rgba(255,255,255,.06)}
+.pv img,.pv video{display:block;width:100%;max-height:42vh;object-fit:contain}
+.pv audio{width:calc(100% - 24px)}
+.pv pre{margin:0;padding:14px;max-height:42vh;width:100%;overflow:auto;font:12px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;color:var(--mute);user-select:text}
+.pv .big{display:flex;flex-direction:column;align-items:center;gap:10px;color:var(--c);padding:30px}
+.db{flex:1;overflow-y:auto;padding:14px 18px 24px;display:flex;flex-direction:column;gap:14px;scrollbar-width:thin}
+.fn{font-weight:700;font-size:15px;word-break:break-all;user-select:text}
+.badn{display:flex;gap:9px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:rgba(255,93,108,.12);border:1px solid rgba(255,93,108,.35);color:#ffc2c8;font-size:12.5px;line-height:1.55}
+.badn svg{flex:none;margin-top:2px}
+.askn{display:flex;flex-direction:column;gap:9px;padding:11px 12px;border-radius:12px;background:rgba(255,181,71,.12);border:1px solid rgba(255,181,71,.4);font-size:12.5px;line-height:1.55;color:#ffe2b3}
+.askn b{color:#fff}
+.askn div{display:flex;gap:8px}
+.refn{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid var(--line);font-size:12.5px;color:var(--mute)}
+.refn span{flex:1}
+.refn svg{color:#ffd166}
+.fl{display:flex;flex-direction:column;gap:7px;font-size:12px;font-weight:650;color:var(--mute)}
+.fl input,.fl textarea,.fl select{width:100%;padding:9px 11px;border-radius:11px;border:1px solid var(--line);background:rgba(0,0,0,.28);font-size:14px;font-weight:500;color:var(--ink);outline:0;resize:vertical}
+.fl input:focus,.fl textarea:focus{border-color:color-mix(in srgb,var(--acc) 60%,transparent)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{height:30px;padding:0 11px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);font-size:12.5px;font-weight:600;color:var(--mute)}
+.chip:hover{color:var(--ink);border-color:rgba(255,255,255,.25)}
+.chip.on{background:color-mix(in srgb,var(--c) 26%,transparent);border-color:color-mix(in srgb,var(--c) 70%,transparent);color:var(--ink)}
+.info{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;margin:0;font-size:12.5px}
+.info dt{color:var(--faint)}
+.info dd{margin:0;color:var(--mute);word-break:break-all;user-select:text}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.acts .btn{width:100%}
+.acts .wide{grid-column:1/-1}
+/* 參考圖那一行：說明文字佔滿、按鈕照自己的寬度（上面的 .acts .btn 會把按鈕撐成整排，把文字擠成一個字一行）；放不下時按鈕換到下一行 */
+.acts .refn{flex-wrap:wrap}
+.acts .refn span{flex:1 1 190px}
+.acts .refn .btn{width:auto;flex:none}
+</style>
+  <aside id="drawer" aria-label="素材詳情"></aside>
+
+<style>
+#tray{position:absolute;left:16px;right:16px;bottom:16px;z-index:6;width:fit-content;max-width:calc(100% - 32px);margin:0 auto;transform:translateY(150%);transition:transform .4s cubic-bezier(.2,.8,.2,1);display:flex;align-items:center;gap:14px;padding:10px 10px 10px 16px;border-radius:20px;background:rgba(22,29,32,.72);backdrop-filter:blur(30px) saturate(170%);-webkit-backdrop-filter:blur(30px) saturate(170%);border:1px solid rgba(255,255,255,.14);box-shadow:0 24px 60px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.08)}
+#tray.show{transform:none;opacity:1;visibility:visible}
+#tray:not(.show){opacity:0;visibility:hidden;transition:transform .4s,opacity .3s,visibility 0s .4s}
+.tl{display:flex;flex-direction:column;gap:5px;flex:none}
+.th{display:flex;align-items:baseline;gap:7px}
+.th b{font-size:13px}
+.th span{font-size:11px;color:var(--mute);white-space:nowrap}
+.tf{position:relative;display:grid;grid-template-columns:1fr 1fr;padding:2px;border-radius:9px;background:rgba(0,0,0,.34);border:1px solid var(--line)}
+.tf i{position:absolute;top:2px;bottom:2px;left:2px;width:calc(50% - 2px);border-radius:7px;background:color-mix(in srgb,var(--acc) 86%,#fff);box-shadow:0 0 14px color-mix(in srgb,var(--acc) 45%,transparent);transition:transform .34s cubic-bezier(.3,1.35,.4,1)}
+.tf[data-f="br"] i{transform:translateX(100%)}
+.tf button{position:relative;height:22px;padding:0 9px;border:0;border-radius:7px;background:none;font:700 11px/1 ui-monospace,"SF Mono",Menlo,monospace;color:var(--mute);white-space:nowrap;transition:color .2s}
+.tf button[aria-pressed="true"]{color:#061012}
+.ts{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px}
+.ti{position:relative;flex:none;display:flex;align-items:flex-end;min-width:72px;max-width:170px;height:48px;padding:3px 4px;border-radius:11px;background:#1a2226;overflow:hidden;cursor:grab;border:1px solid rgba(255,255,255,.12)}
+.ti .tim{position:absolute;inset:0;background:center/cover}
+.ti .tn{position:relative;max-width:100%;font-size:10px;line-height:16px;padding:0 5px;border-radius:6px;background:rgba(0,0,0,.66);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:background .15s,color .15s}
+.ti .tn[data-rn]{cursor:text}
+.ti .tn[data-rn]:hover{background:var(--acc);color:#061012}
+.ti .tn.pop{animation:pop .36s cubic-bezier(.3,1.4,.4,1) both}
+@keyframes pop{from{transform:scale(.5);opacity:0}}
+.ti .tni{position:relative;width:124px;height:18px;padding:0 5px;border-radius:6px;border:1px solid var(--acc);background:rgba(0,0,0,.82);font-size:10.5px;font-weight:700;color:var(--ink);outline:0}
+.ti .tx{position:absolute;top:3px;right:3px;width:18px;height:18px;border-radius:6px;border:0;padding:0;background:rgba(0,0,0,.6);display:none;place-items:center}
+.ti:hover .tx{display:grid}
+.ti.drag{opacity:.4}
+.ta{display:flex;gap:6px;flex:none}
+#drop{position:fixed;inset:10px;z-index:40;border-radius:26px;display:grid;place-items:center;background:color-mix(in srgb,var(--acc) 16%,rgba(5,8,10,.55));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:2px dashed color-mix(in srgb,var(--acc) 80%,transparent);pointer-events:none;opacity:0;transition:opacity .15s}
+#drop.on{opacity:1}
+#drop div{text-align:center;font-size:20px;font-weight:750}
+#drop small{display:block;font-size:13px;font-weight:500;color:var(--mute);margin-top:6px}
+</style>
+  <div id="tray"></div>
+</main>
+</div></div>
+<div id="drop"><div>放開，收進素材庫<small>拖進來的檔案會複製一份；要整個搬，用「匯入 › 整理資料夾」</small></div></div>
+
+<style>
+#modal{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:24px;background:rgba(2,5,6,.5);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#modal[hidden]{display:none}
+.mc{width:min(560px,100%);max-height:calc(100vh - 48px);display:flex;flex-direction:column;gap:14px;padding:22px;border-radius:22px;background:rgba(22,29,32,.82);backdrop-filter:blur(36px) saturate(170%);-webkit-backdrop-filter:blur(36px) saturate(170%);border:1px solid rgba(255,255,255,.14);box-shadow:0 30px 90px rgba(0,0,0,.6);overflow:hidden}
+.mc.wide{width:min(760px,100%)}
+.mc h3{margin:0;font-size:18px}
+.mc p{margin:0;color:var(--mute);font-size:13.5px}
+.ma{display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:wrap}
+.ma .cur{margin-right:auto;font-size:12px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60%}
+.qk{display:flex;gap:6px;flex-wrap:wrap}
+.crumb{display:flex;flex-wrap:wrap;gap:2px;align-items:center;font-size:12.5px;color:var(--mute)}
+.crumb button{border:0;background:none;padding:3px 6px;border-radius:7px;color:var(--mute)}
+.crumb button:hover{background:rgba(255,255,255,.08);color:var(--ink)}
+.flist{min-height:220px;max-height:44vh;overflow-y:auto;display:flex;flex-direction:column;gap:2px;padding:6px;border-radius:14px;background:rgba(0,0,0,.25);scrollbar-width:thin}
+.fi{display:flex;align-items:center;gap:10px;padding:8px 10px;border:0;border-radius:10px;background:none;text-align:left;color:var(--ink);font-size:13.5px}
+.fi:hover{background:rgba(255,255,255,.08)}
+.fi svg{color:#7fb6ff}
+.warn{color:#ffb547!important}
+.mute{color:var(--faint)}
+.sscroll{overflow-y:auto;display:flex;flex-direction:column;gap:18px;padding-right:4px;scrollbar-width:thin}
+.sec h4{margin:0 0 8px;font-size:13px;color:var(--mute)}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.row .path{flex:1;padding:9px 11px;border-radius:11px;background:rgba(0,0,0,.28);border:1px solid var(--line);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;user-select:text}
+.tg{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.22);cursor:pointer}
+.tg input{width:18px;height:18px;accent-color:var(--acc)}
+.tg span{font-size:13px}
+.tg small{display:block;color:var(--faint);font-size:12px}
+.aig{display:grid;gap:8px;margin-top:12px;padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.18)}
+.aig label{display:grid;grid-template-columns:86px 1fr;gap:10px;align-items:center;font-size:13px}.aig label>span{color:var(--faint)}
+.aig input,.aig select{height:34px;padding:0 9px;border-radius:9px;border:1px solid var(--line);background:rgba(0,0,0,.28);font-size:13px;width:100%;outline:0;color:inherit}.aig select option{background:#151b1e}
+.aig #aist{font-size:12.5px;flex:1;min-width:0}.aig #aist.good{color:#7ee2a8}.aig #aist.bad{color:#ff8a8a}
+.crow{display:grid;grid-template-columns:42px 1.1fr .9fr 1.3fr 2fr 34px;gap:8px;align-items:center}
+.crow input,.crow select{height:34px;padding:0 9px;border-radius:9px;border:1px solid var(--line);background:rgba(0,0,0,.28);font-size:13px;width:100%;outline:0}
+.crow select option{background:#151b1e}
+.crow .av{width:38px;height:38px;border-radius:50%;background:#18211f;background-size:auto 150%;background-position:12% 30%;display:grid;place-items:center;font-weight:700;font-size:14px;border:1px solid var(--line)}
+.chead{font-size:11px;color:var(--faint)}
+@media (max-width:760px){.crow{grid-template-columns:38px 1fr 1fr 34px}.crow .ak,.crow .ds,.chead .ak,.chead .ds{display:none}}
+#toasts{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
+.toast{pointer-events:auto;max-width:min(560px,90vw);padding:10px 16px;border-radius:14px;background:rgba(24,31,34,.86);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid rgba(255,255,255,.14);box-shadow:0 14px 40px rgba(0,0,0,.45);font-size:13px;display:flex;gap:10px;align-items:center;animation:tin .3s cubic-bezier(.2,.8,.2,1)}
+.toast i{width:8px;height:8px;border-radius:50%;background:var(--acc);flex:none}
+.toast.warn i{background:#ffb547}.toast.err i{background:#ff5d6c}
+@keyframes tin{from{opacity:0;transform:translateY(-8px)}}
+#gate{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:45;width:min(560px,calc(100vw - 40px));padding:20px 22px;border-radius:22px;background:rgba(22,29,32,.8);backdrop-filter:blur(36px) saturate(170%);-webkit-backdrop-filter:blur(36px) saturate(170%);border:1px solid rgba(255,255,255,.16);box-shadow:0 30px 90px rgba(0,0,0,.6);display:flex;gap:16px;align-items:center}
+#gate[hidden]{display:none}
+#gate.center{top:50%;bottom:auto;transform:translate(-50%,-50%);flex-direction:column;text-align:center;padding:30px}
+#gate h3{margin:0 0 4px;font-size:17px}
+#gate p{margin:0;color:var(--mute);font-size:13px}
+#gate .gb{display:flex;gap:8px;flex:none}
+</style>
+<style>
+/* ---------- 總覽：資料夾卡片 ----------
+   黑色資料夾（左上角凸出標籤）裡面夾一張會發光的霓虹面板，面板自己也有標籤；超大的窄體數字是素材數量。
+   尺寸全部用 cqw（卡片寬度的百分比），卡片放大縮小比例都不變。 */
+#home{display:none}
+#panel.home #home{display:flex;flex-direction:column;gap:30px;padding:8px 0 10px}
+#panel.home #grid,#panel.home #emp,#panel.home #sort{display:none}
+.hsec h3{margin:0 0 16px;display:flex;align-items:baseline;gap:12px;font-size:13px;font-weight:750;letter-spacing:.16em;color:var(--mute)}
+.hsec h3 span{font-size:12px;font-weight:500;letter-spacing:0;color:var(--faint)}
+.fds{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,214px),1fr));gap:26px 18px}
+.fd{--k:#1c1c1e;position:relative;aspect-ratio:1.17;container-type:inline-size;cursor:pointer;border:0;padding:0;background:none;text-align:left;color:var(--ink);font:inherit;filter:drop-shadow(0 0 .7px rgba(255,255,255,.36)) drop-shadow(0 18px 26px rgba(0,0,0,.5));transition:transform .35s cubic-bezier(.2,.8,.2,1);animation:fdin .55s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,0)*45ms)}
+@keyframes fdin{from{opacity:0;transform:translateY(22px) scale(.96)}}
+.fd:hover,.fd:focus-visible{transform:translateY(-5px)}
+.fd:active{transform:translateY(-2px) scale(.985)}
+.fd:focus-visible{outline:0}
+.fd:focus-visible .fd-p,.fd:focus-visible .fd-plus{outline:2px solid #fff;outline-offset:2px}
+.fd-b{position:absolute;inset:11.5cqw 0 0;border-radius:0 8.4cqw 8.4cqw 8.4cqw;background:linear-gradient(180deg,var(--k),#0c0c0d 72%)}
+.fd-b::before{content:"";position:absolute;left:0;bottom:calc(100% - .5px);width:46%;height:11.5cqw;border-radius:5.6cqw 5.6cqw 0 0;background:var(--k)}
+.fd-b::after{content:"";position:absolute;left:46%;bottom:calc(100% - .5px);width:5cqw;height:5cqw;background:radial-gradient(circle at 100% 0,transparent calc(5cqw - .5px),var(--k) 5cqw)}
+.fd-t{position:absolute;left:0;top:0;width:46%;height:11.5cqw;display:flex;align-items:center;gap:2.4cqw;padding:.6cqw 2.4cqw 0 5cqw;font-size:max(12px,5.2cqw);white-space:nowrap;color:#f2f5f6;z-index:3}
+.fd-t b{overflow:hidden;text-overflow:ellipsis;font-weight:700}
+.fd-t svg{color:var(--c);width:6.4cqw;height:6.4cqw}
+.fd-t i{width:3.2cqw;height:3.2cqw;border-radius:50%;background:var(--c);box-shadow:0 0 10px var(--c);flex:none}
+.fd-m{position:absolute;right:3cqw;top:14.2cqw;width:11cqw;height:8.6cqw;border:0;border-radius:3cqw;background:none;color:rgba(255,255,255,.62);display:grid;place-items:center;z-index:4;padding:0}
+.fd-m svg{width:8cqw;height:8cqw}
+.fd-m:hover{background:rgba(255,255,255,.13);color:#fff}
+.fd-nw{position:absolute;right:16cqw;top:17.3cqw;width:2.6cqw;height:2.6cqw;border-radius:50%;background:#fff;box-shadow:0 0 10px #fff;z-index:3}
+.fd-p{position:absolute;inset:28cqw 4cqw 4cqw;border-radius:0 5.6cqw 5.6cqw 5.6cqw;z-index:2;color:#06090a;background:linear-gradient(158deg,color-mix(in srgb,var(--c) 82%,#fff),var(--c) 46%,color-mix(in srgb,var(--c) 82%,#000));box-shadow:0 0 9cqw color-mix(in srgb,var(--c) 32%,transparent),inset 0 1px 0 rgba(255,255,255,.5);transform-origin:50% 100%;transition:transform .45s cubic-bezier(.2,.9,.25,1.1),box-shadow .35s,filter .35s}
+.fd-p::before{content:"";position:absolute;left:0;bottom:calc(100% - .5px);width:40%;height:4.6cqw;border-radius:3.4cqw 3.4cqw 0 0;background:color-mix(in srgb,var(--c) 82%,#fff)}
+.fd-p::after{content:"";position:absolute;left:40%;bottom:calc(100% - .5px);width:3.4cqw;height:3.4cqw;background:radial-gradient(circle at 100% 0,transparent calc(3.4cqw - .5px),color-mix(in srgb,var(--c) 82%,#fff) 3.4cqw)}
+.fd:hover .fd-p,.fd:focus-visible .fd-p{transform:perspective(90cqw) rotateX(-14deg);box-shadow:0 0 15cqw color-mix(in srgb,var(--c) 55%,transparent),inset 0 1px 0 rgba(255,255,255,.6)}
+.fd-k{position:absolute;left:5cqw;top:4cqw;font-size:max(10.5px,4.4cqw);font-weight:700;opacity:.7;letter-spacing:.06em}
+.fd-n{position:absolute;left:4.6cqw;bottom:-1.4cqw;font:700 41cqw/1 var(--num);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.fd-n[data-len="4"]{font-size:33cqw;bottom:-.6cqw}
+.fd-n[data-len="5"],.fd-n[data-len="6"],.fd-n[data-len="7"]{font-size:26cqw;bottom:0}
+.fd-s{position:absolute;right:5cqw;bottom:4.6cqw;display:flex;flex-direction:column;align-items:flex-end;gap:.4cqw;font-size:max(10.5px,4.2cqw);font-weight:700}
+.fd-s em{font-style:normal;white-space:nowrap}
+.fd-s em+em{opacity:.6;font-weight:600}
+.fd.zero .fd-p{filter:saturate(.45) brightness(.58)}
+.fd.zero:hover .fd-p,.fd.zero:focus-visible .fd-p{filter:none}
+.fd-ph{position:absolute;inset:0;z-index:1;pointer-events:none}
+.fd-ph i{position:absolute;left:calc(24% + var(--j)*20%);top:16cqw;width:32%;aspect-ratio:4/3;border-radius:2.4cqw;background:#222b2e center/cover;border:.8cqw solid #f4f6f6;box-shadow:0 2cqw 5cqw rgba(0,0,0,.45);opacity:0;transform:translateY(13cqw);transition:transform .5s cubic-bezier(.2,.9,.25,1.25),opacity .2s;transition-delay:calc(var(--j)*45ms)}
+.fd:hover .fd-ph i,.fd:focus-visible .fd-ph i{opacity:1;transform:translateY(calc(-10cqw - var(--j)*1.6cqw)) rotate(calc(-10deg + var(--j)*9deg))}
+.fd.add{--k:rgba(255,255,255,.075);filter:none}
+.fd.add .fd-b{background:var(--k)}
+.fd-plus{position:absolute;inset:28cqw 4cqw 4cqw;border-radius:5.6cqw;border:1.5px dashed rgba(255,255,255,.3);display:grid;place-items:center;align-content:center;gap:1.6cqw;color:var(--mute);font-size:max(12px,5.2cqw);font-weight:650;z-index:2;transition:border-color .2s,color .2s,background .2s}
+.fd-plus svg{width:12cqw;height:12cqw}
+.fd.add:hover .fd-plus,.fd.add:focus-visible .fd-plus{border-color:var(--acc);color:var(--ink);background:rgba(255,255,255,.05)}
+.hcta{display:flex;align-items:center;gap:16px;padding:16px 18px;border-radius:18px;background:linear-gradient(120deg,rgba(255,255,255,.1),rgba(255,255,255,.03));border:1px solid var(--line)}
+.hcta div{flex:1}
+.hcta b{display:block;font-size:15px}
+.hcta span{color:var(--mute);font-size:13px}
+/* ---------- 頁面自己畫的小選單（⋯ 和右鍵） ---------- */
+#cm{position:fixed;z-index:70;min-width:200px;padding:6px;border-radius:14px;background:rgba(26,32,35,.88);backdrop-filter:blur(30px) saturate(170%);-webkit-backdrop-filter:blur(30px) saturate(170%);border:1px solid rgba(255,255,255,.16);box-shadow:0 20px 60px rgba(0,0,0,.55);transform-origin:0 0;animation:cmin .16s cubic-bezier(.2,.8,.2,1)}
+@keyframes cmin{from{opacity:0;transform:scale(.94)}}
+#cm button[role]{display:flex;align-items:center;gap:9px;width:100%;height:32px;padding:0 10px;border:0;border-radius:9px;background:none;font-size:13px;font-weight:550;text-align:left;color:var(--ink);white-space:nowrap}
+#cm button[role]:hover,#cm button[role]:focus-visible{background:rgba(255,255,255,.11);outline:0}
+#cm button.dg{color:#ff8d98}
+#cm hr{border:0;border-top:1px solid var(--line);margin:5px 4px}
+#cm .sw{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:8px 10px}
+#cm .sw button{width:24px;height:24px;border-radius:50%;border:2px solid transparent;background:var(--c);padding:0;justify-self:center;transition:transform .15s}
+#cm .sw button:hover{transform:scale(1.15)}
+#cm .sw button.on{border-color:#fff;box-shadow:0 0 12px var(--c)}
+/* ---------- 專案、角色：新增用的虛線鈕和輸入框 ---------- */
+.chip.add,.pj.add{border-style:dashed;color:var(--faint);display:inline-flex;align-items:center;gap:5px}
+.chip.add:hover,.pj.add:hover{color:var(--ink);border-color:var(--acc)}
+.chipin{height:30px;width:136px;padding:0 12px;border-radius:999px;border:1px solid var(--acc);background:rgba(0,0,0,.4);font-size:12.5px;font-weight:600;color:var(--ink);outline:0}
+.hint{font-weight:500;color:var(--faint);margin-left:8px}
+.prow{display:grid;grid-template-columns:34px 1.1fr 2.6fr 34px;gap:8px;align-items:center}
+.prow input{height:34px;padding:0 9px;border-radius:9px;border:1px solid var(--line);background:rgba(0,0,0,.28);font-size:13px;width:100%;outline:0}
+.prow input:focus,.crow input:focus{border-color:color-mix(in srgb,var(--acc) 60%,transparent)}
+.prow .pc{width:24px;height:24px;border-radius:50%;border:2px solid rgba(255,255,255,.3);background:var(--c);padding:0;justify-self:center;box-shadow:0 0 12px color-mix(in srgb,var(--c) 50%,transparent)}
+html.gated #tray{bottom:138px}
+html.gated #scroll{padding-bottom:230px}
+.fds.sm{grid-template-columns:repeat(auto-fill,minmax(min(100%,168px),1fr));gap:22px 16px}
+</style>
+<div id="modal" hidden></div>
+<div id="toasts"></div>
+<div id="gate" hidden></div>
+
+<script type="text/plain" id="drag-helper">
+// Slate 的拖曳小幫手（macOS 內建的 JavaScript for Automation，不用另外安裝任何東西）。
+// 網頁沒辦法把真的檔案交給系統的拖放，所以游標停到素材上時，Slate 請它在那個位置放一塊看不見的小視窗；
+// 使用者按住拖的時候，是這塊小視窗用 macOS 原生的方式把檔案拖出去（跟從 Finder 拖一樣）。
+// 拖進 Finder 或桌面一定是拷貝一份（不做替身、不搬走原檔），拖到廢紙簍不會有反應；其他 App 另外允許「連結」。素材庫裡的檔案永遠不會被搬走。
+// 每一步寫進紀錄檔（路徑由 Slate 用 log 指令給），拖不成功時看得出卡在哪一步、放在哪個 App 上。
+// 跟 Slate 用一行一個 JSON 溝通：stdin 收指令（log／show／hide／probe／selftest／sim／quit），stdout 回報（ready／click／menu／scroll／leave／ds／de／err）。
+ObjC.import('Cocoa'); ObjC.import('CoreGraphics');
+var app = $.NSApplication.sharedApplication;
+app.setActivationPolicy(1);
+var out = $.NSFileHandle.fileHandleWithStandardOutput, inp = $.NSFileHandle.fileHandleWithStandardInput;
+function say(o) { out.writeData($(JSON.stringify(o) + '\n').dataUsingEncoding(4)); }
+var logPath = '', logN = 0, myPid = $.NSProcessInfo.processInfo.processIdentifier;
+function log(msg) {
+  if (!logPath) return;
+  try {
+    var fm = $.NSFileManager.defaultManager;
+    if (!fm.fileExistsAtPath(logPath)) fm.createFileAtPathContentsAttributes(logPath, $(), $());
+    else if (++logN % 200 === 0) { var a = fm.attributesOfItemAtPathError(logPath, null); if (a && !a.isNil() && ObjC.unwrap(a.objectForKey('NSFileSize')) > 400000) { fm.removeItemAtPathError(logPath + '.old', null); fm.moveItemAtPathToPathError(logPath, logPath + '.old', null); fm.createFileAtPathContentsAttributes(logPath, $(), $()); } }
+    var h = $.NSFileHandle.fileHandleForWritingAtPath(logPath); if (!h || h.isNil()) return;
+    h.seekToEndOfFile; h.writeData($(new Date().toISOString().slice(11, 23) + ' ' + msg + '\n').dataUsingEncoding(4)); h.closeFile;
+  } catch (x) {}
+}
+function screenH() { return $.NSScreen.screens.objectAtIndex(0).frame.size.height; }
+function where() { var m = $.NSEvent.mouseLocation; return { x: m.x, y: screenH() - m.y }; }   // 游標在螢幕上的位置（左上角是原點，跟網頁、視窗清單同一種算法）
+function mods(e) { var f = e.modifierFlags; return { cmd: !!(f & 1048576), shift: !!(f & 131072), alt: !!(f & 524288), ctrl: !!(f & 262144) }; }
+
+// ---- 螢幕上的視窗 ----
+// 目前畫面上的一般視窗，由上到下，一個一個交給 fn（fn 回 true 就停）。不算自己的；選單列、Dock、通知這些浮在很上層的（layer > 3）和桌布那一層（layer < 0）也不算。
+// 欄位用到才讀（每讀一個欄位都要過一次橋，全部讀出來很慢）。
+function eachWin(fn) {
+  try {
+    var list = ObjC.castRefToObject($.CGWindowListCopyWindowInfo($.kCGWindowListOptionOnScreenOnly | $.kCGWindowListExcludeDesktopElements, 0)), n = list.count;
+    for (var i = 0; i < n; i++) {
+      var w = list.objectAtIndex(i), layer = ObjC.unwrap(w.objectForKey('kCGWindowLayer'));
+      if (layer > 3 || layer < 0) continue;
+      var pid = ObjC.unwrap(w.objectForKey('kCGWindowOwnerPID')); if (pid === myPid) continue;
+      var b = w.objectForKey('kCGWindowBounds');
+      if (fn(w, pid, ObjC.unwrap(b.objectForKey('X')), ObjC.unwrap(b.objectForKey('Y')), ObjC.unwrap(b.objectForKey('Width')), ObjC.unwrap(b.objectForKey('Height')))) return;
+    }
+  } catch (x) {}
+}
+function winOf(w, pid) { return { id: ObjC.unwrap(w.objectForKey('kCGWindowNumber')), pid: pid, name: ObjC.unwrap(w.objectForKey('kCGWindowOwnerName')) || '?' }; }
+// 螢幕上某一點最上面的是哪個視窗；沒有（就是桌面）回 null。完全透明的視窗不算。
+function topWin(x, y) {
+  var res = null;
+  eachWin(function (w, pid, X, Y, W, H) { if (x < X || x >= X + W || y < Y || y >= Y + H || ObjC.unwrap(w.objectForKey('kCGWindowAlpha')) === 0) return false; res = winOf(w, pid); return true; });
+  return res;
+}
+// Slate 告訴我們它的視窗在哪（左上角、寬高），找出是哪一個視窗。找到之後，游標上面一換成別的視窗（別的 App 疊在 Slate 上面），小視窗就收起來，不會擋到別人。
+var winCache = { k: '', id: 0, t: 0 };
+function winId(b) {
+  if (!b || b.length !== 4) return 0;
+  var k = b.join(','), now = Date.now(); if (winCache.k === k && now - winCache.t < 800) return winCache.id;
+  var id = 0;
+  eachWin(function (w, pid, X, Y, W, H) { if (Math.abs(X - b[0]) >= 2 || Math.abs(Y - b[1]) >= 2 || Math.abs(W - b[2]) >= 2 || Math.abs(H - b[3]) >= 2) return false; id = ObjC.unwrap(w.objectForKey('kCGWindowNumber')); return true; });
+  winCache = { k: k, id: id, t: now }; return id;
+}
+var BID = {};
+function bidOf(pid) {
+  if (BID[pid] !== undefined) return BID[pid];
+  var s = ''; try { var ra = $.NSRunningApplication.runningApplicationWithProcessIdentifier(pid); if (ra && !ra.isNil()) { var b = ra.bundleIdentifier; if (b && !b.isNil()) s = ObjC.unwrap(b); } } catch (x) {}
+  return BID[pid] = s;
+}
+// 螢幕上某一點是什麼地方：桌面、Finder 的視窗，還是別的 App。用 App 的識別碼判斷（Finder 在簡體中文系統叫「访达」，名字靠不住）。
+function spot(x, y) {
+  var w = topWin(x, y); if (!w) return { name: '桌面', kind: 'desktop' };
+  var b = bidOf(w.pid); return { name: w.name, kind: b === 'com.apple.finder' ? 'finder' : b === 'com.apple.dock' ? 'dock' : 'app' };
+}
+
+var cur = null, down = null, dragging = false, dragKey = '', dragAt = 0, relAt = 0, buf = '', SIM = false, tickN = 0;
+
+ObjC.registerSubclass({
+  name: 'SlateDragView', superclass: 'NSView', protocols: ['NSDraggingSource'],
+  methods: {
+    'acceptsFirstMouse:': { types: ['bool', ['id']], implementation: function (e) { return true; } },
+    'mouseDown:': { types: ['void', ['id']], implementation: function (e) { var p = e.locationInWindow; down = { x: p.x, y: p.y }; dragging = false; log('按下 ' + (cur ? cur.key : '（沒有東西）')); } },
+    'mouseDragged:': { types: ['void', ['id']], implementation: function (e) {
+      if (!down || dragging || !cur) return;
+      var p = e.locationInWindow; if (Math.abs(p.x - down.x) + Math.abs(p.y - down.y) < 4) return;
+      dragging = true; try { startDrag(e); } catch (x) { dragging = false; down = null; say({ ev: 'err', msg: String(x) }); } } },
+    'mouseUp:': { types: ['void', ['id']], implementation: function (e) {
+      var c = cur, wasClick = !!down && !dragging; down = null;
+      if (wasClick && c) { var w = where(); log('點一下 ' + c.key); say({ ev: 'click', key: c.key, mods: mods(e), n: e.clickCount, x: w.x, y: w.y }); } } },
+    'rightMouseDown:': { types: ['void', ['id']], implementation: function (e) { var c = cur; if (!c) return; var w = where(); hide(false); say({ ev: 'menu', key: c.key, x: w.x, y: w.y }); } },
+    'scrollWheel:': { types: ['void', ['id']], implementation: function (e) { var c = cur, w = where(); hide(false); say({ ev: 'scroll', key: c ? c.key : '', dx: e.scrollingDeltaX, dy: e.scrollingDeltaY, precise: !!e.hasPreciseScrollingDeltas, x: w.x, y: w.y }); } },
+    // 型別不要自己寫，讓系統照 NSDraggingSource 協定的宣告來。自己宣告 ['unsigned long', ['id', 'long']] 時，系統收不到正確的回答，
+    // 結果是所有 App 都拒收（2026-12-15 用真的滑鼠實測：改成這樣寫，Finder 才收）。
+    // 系統在拖的過程中會一直重新問，用的是最新的回答（也實測過）。所以可以看游標現在在誰上面來回答：
+    //   Finder 的視窗、桌面、Dock：只允許「拷貝」(1) → 一定是拷貝一份。實測過：連「連結」(2) 都給的話，Finder 在同一顆磁碟上會做成替身而不是拷貝。
+    //   其他 App（剪輯軟體、瀏覽器、Slate 自己）：拷貝＋連結 (3)，相容性比較好。
+    // 永遠不給「搬移」(16) 和「一般」(4)：給了的話 Finder 這類檔案管理程式可能會把素材庫裡的原檔搬走。
+    'draggingSession:sourceOperationMaskForDraggingContext:': function (s, ctx) { var m = where(); return spot(m.x, m.y).kind === 'app' ? 3 : 1; },
+    'draggingSession:willBeginAtPoint:': function (s, pt) { log('拖曳開始了（系統已經接手）'); },
+    'draggingSession:endedAtPoint:operation:': function (s, pt, op) {
+      var y = screenH() - pt.y, sp = spot(pt.x, y);
+      log('放開：在「' + sp.name + '」上，結果 ' + (op == 0 ? '對方沒有收下' : op == 1 ? '拷貝' : op == 2 ? '連結' : '操作 ' + op));
+      if (!dragging) return; dragging = false; down = null; say({ ev: 'de', key: dragKey, op: Number(op), app: sp.name, kind: sp.kind, x: pt.x, y: y }); hide(false); }
+  }
+});
+ObjC.registerSubclass({
+  name: 'SlateDragCtl', superclass: 'NSObject',
+  methods: {
+    'tick:': { types: ['void', ['id']], implementation: function (t) {
+      // 保險：系統沒有回報拖曳結束（不該發生）時，放開滑鼠 1 秒後自己收尾
+      if (dragging) { if ($.NSEvent.pressedMouseButtons == 0) { if (!relAt) relAt = Date.now(); else if (Date.now() - relAt > 1000) { dragging = false; down = null; log('沒收到結束的回報，自己收尾'); say({ ev: 'de', key: dragKey }); hide(false); } } else relAt = 0; return; }
+      if (!cur || down) return;
+      var m = $.NSEvent.mouseLocation, f = panel.frame;
+      if (m.x < f.origin.x || m.x >= f.origin.x + f.size.width || m.y < f.origin.y || m.y >= f.origin.y + f.size.height) { hide(true); return; }
+      // 游標還在小視窗的範圍裡，但上面換成別的 App 的視窗了（它疊在 Slate 上面）：收起來，不擋別人
+      if (cur.wn && ++tickN % 2 === 0) { var tw = topWin(m.x, screenH() - m.y); if (tw && tw.id !== cur.wn) { log('游標上面是「' + tw.name + '」的視窗，收起'); hide(true); } } } },
+    'gotData:': { types: ['void', ['id']], implementation: function (n) {
+      var d = n.userInfo.objectForKey($.NSFileHandleNotificationDataItem);
+      if (!d || d.isNil() || d.length == 0) { app.terminate(null); return; }
+      buf += ObjC.unwrap($.NSString.alloc.initWithDataEncoding(d, 4));
+      var lines = buf.split('\n'); buf = lines.pop();
+      for (var i = 0; i < lines.length; i++) { if (!lines[i]) continue; try { handle(JSON.parse(lines[i])); } catch (x) { say({ ev: 'err', msg: String(x) }); } }
+      inp.readInBackgroundAndNotify; } }
+  }
+});
+
+var panel = $.NSPanel.alloc.initWithContentRectStyleMaskBackingDefer({ origin: { x: 0, y: 0 }, size: { width: 10, height: 10 } }, 128, 2, false);
+panel.setFloatingPanel(true); panel.setHidesOnDeactivate(false); panel.setLevel(3); panel.setOpaque(false); panel.setHasShadow(false);
+panel.setBackgroundColor($.NSColor.colorWithCalibratedWhiteAlpha(0, 0.01)); panel.setIgnoresMouseEvents(false);
+panel.setCollectionBehavior(1 | 64 | 256); panel.setReleasedWhenClosed(false); panel.setMovable(false);
+var view = $.SlateDragView.alloc.initWithFrame({ origin: { x: 0, y: 0 }, size: { width: 10, height: 10 } });
+panel.setContentView(view);
+
+function hide(report) { var k = cur ? cur.key : ''; cur = null; panel.orderOut(null); panel.setIgnoresMouseEvents(false); if (report && k) say({ ev: 'leave', key: k }); }
+function exists(f) { return typeof f === 'string' && f.charAt(0) === '/' && $.NSFileManager.defaultManager.fileExistsAtPath(f); }
+function handle(c) {
+  if (c.cmd === 'show') {
+    if (dragging || down) return;
+    var files = (c.files || []).filter(exists).slice(0, 200);
+    if (!files.length || !(c.w > 2) || !(c.h > 2)) { hide(false); return; }
+    // Slate 的視窗是哪一個。認不出來、Slate 又不在最前面：不放，免得蓋在別的 App 上面。
+    var wn = winId(c.win);
+    if (!wn && c.foc === false) { hide(false); return; }
+    if (wn) { var m = where(); if (m.x >= c.x && m.x < c.x + c.w && m.y >= c.y && m.y < c.y + c.h) { var tw = topWin(m.x, m.y); if (tw && tw.id !== wn) { hide(false); return; } } }
+    if (!cur || cur.key !== String(c.key || '')) log('顯示 ' + c.key + ' 在 ' + [c.x, c.y, c.w, c.h].map(Math.round).join(',') + '，' + files.length + ' 個檔案' + (wn ? '' : '（沒認出 Slate 的視窗）'));
+    cur = { key: String(c.key || ''), files: files, icon: exists(c.icon) ? c.icon : '', wn: wn };
+    panel.setIgnoresMouseEvents(false);
+    panel.setFrameDisplay({ origin: { x: c.x, y: screenH() - c.y - c.h }, size: { width: c.w, height: c.h } }, false);
+    panel.orderFrontRegardless;
+  } else if (c.cmd === 'hide') { if (!dragging && !down) hide(false); }
+  else if (c.cmd === 'sim') {   // 測試用：用合成的滑鼠事件把每條路走一遍，確認不會當掉（不會動到真的滑鼠；要先 show）
+    if (!cur) { say({ ev: 'sim', done: [], err: 'no target' }); return; }
+    var f = panel.frame, wnum = panel.windowNumber, done = [], keep = cur;
+    var mk = function (type, dx) { return $.NSEvent.mouseEventWithTypeLocationModifierFlagsTimestampWindowNumberContextEventNumberClickCountPressure(type, { x: f.size.width / 2 + dx, y: f.size.height / 2 }, 0, $.NSProcessInfo.processInfo.systemUptime, wnum, null, 0, 1, 1.0); };
+    view.mouseDown(mk(1, 0)); view.mouseUp(mk(2, 0)); done.push('click');
+    cur = keep; view.rightMouseDown(mk(3, 0)); done.push('menu');
+    cur = keep; panel.orderFrontRegardless; view.scrollWheel($.NSEvent.eventWithCGEvent($.CGEventCreateScrollWheelEvent2(null, 0, 1, -3, 0, 0))); done.push('scroll');
+    // 拖曳只走到「準備好要拖的東西」為止（SIM）。不能真的交給系統：沒按住滑鼠時，系統會馬上把檔案放進游標底下的 App。
+    cur = keep; panel.orderFrontRegardless; SIM = true; try { view.mouseDown(mk(1, 0)); view.mouseDragged(mk(6, 12)); } finally { SIM = false; } done.push('drag'); hide(false);
+    say({ ev: 'sim', done: done, dragging: dragging });
+  }
+  else if (c.cmd === 'log') { logPath = typeof c.path === 'string' && c.path.charAt(0) === '/' ? c.path : ''; var sc = $.NSScreen.screens; log('小幫手 v5 啟動，' + sc.count + ' 個螢幕，主螢幕高 ' + screenH()); }
+  else if (c.cmd === 'probe') {
+    var f = panel.frame, t0 = Date.now(), m = where(), tw = null; for (var i = 0; i < 10; i++) tw = topWin(m.x, m.y);
+    say({ ev: 'probe', visible: !!panel.isVisible, frame: [f.origin.x, f.origin.y, f.size.width, f.size.height], screenH: screenH(), level: panel.level, ignores: !!panel.ignoresMouseEvents, key: cur ? cur.key : null, files: cur ? cur.files.length : 0, wn: cur ? cur.wn : 0, under: tw ? tw.name : '桌面', kind: spot(m.x, m.y).kind, winMs: (Date.now() - t0) / 10 });
+  } else if (c.cmd === 'selftest') {
+    var ok = 0, imgs = 0, fs = (c.files || []).filter(exists);
+    for (var i = 0; i < fs.length; i++) {
+      var it = $.NSDraggingItem.alloc.initWithPasteboardWriter($.NSURL.fileURLWithPath(fs[i])), img = $.NSWorkspace.sharedWorkspace.iconForFile(fs[i]);
+      it.setDraggingFrameContents({ origin: { x: 0, y: 0 }, size: { width: 64, height: 64 } }, img);
+      if (!it.isNil()) ok++; if (img.size.width > 0) imgs++;
+    }
+    var sg = view.methodSignatureForSelector('draggingSession:sourceOperationMaskForDraggingContext:'), sigs = '';
+    try { sigs = String(sg.methodReturnType) + String(sg.getArgumentTypeAtIndex(2)) + String(sg.getArgumentTypeAtIndex(3)); } catch (x) { sigs = 'err ' + x; }
+    say({ ev: 'selftest', items: ok, imgs: imgs, firstMouse: !!view.acceptsFirstMouse(null), mask: Number(view.draggingSessionSourceOperationMaskForDraggingContext(null, 0)), sig: sigs, canDrag: !!view.respondsToSelector('beginDraggingSessionWithItems:event:source:') });
+    if (c.end) { dragging = true; dragKey = 'selftest'; view.draggingSessionEndedAtPointOperation(null, { x: 5, y: screenH() - 5 }, 1); }   // 假裝一次拖曳結束，確認回報的路徑是通的
+  } else if (c.cmd === 'quit') app.terminate(null);
+}
+function startDrag(e) {
+  // 注意：不能呼叫 view.convertPointFromView(pt, null)——JXA 會直接當掉（2026-12-15 實際發生，使用者一拖就當）。內容 view 佔滿整個小視窗，視窗座標就是 view 座標。
+  var lw = e.locationInWindow, p = { x: lw.x, y: lw.y }, fm = $.NSFileManager.defaultManager, items = $.NSMutableArray.alloc.init, n = 0;
+  for (var i = 0; i < cur.files.length && n < 200; i++) {
+    var f = cur.files[i]; if (!fm.fileExistsAtPath(f)) continue;
+    var img = null;
+    if (n === 0 && cur.icon) img = $.NSImage.alloc.initWithContentsOfFile(cur.icon);
+    if (!img || img.isNil()) img = $.NSWorkspace.sharedWorkspace.iconForFile(f);
+    var s = img.size, w = 72, h = 72;
+    if (n === 0 && s.width > 0 && s.height > 0) { var k = Math.min(160 / s.width, 110 / s.height); w = s.width * k; h = s.height * k; }
+    var it = $.NSDraggingItem.alloc.initWithPasteboardWriter($.NSURL.fileURLWithPath(f));
+    it.setDraggingFrameContents({ origin: { x: p.x - w / 2 + n * 4, y: p.y - h / 2 - n * 4 }, size: { width: w, height: h } }, img);
+    items.addObject(it); n++;
+  }
+  if (!n) { dragging = false; down = null; say({ ev: 'err', msg: 'no files' }); return; }
+  dragKey = cur.key; dragAt = Date.now(); relAt = 0;
+  say({ ev: 'ds', key: cur.key, n: n }); log('開始拖 ' + n + ' 個檔案：' + cur.files[0].split('/').pop() + (n > 1 ? ' 等' : ''));
+  if (SIM) { dragging = false; down = null; say({ ev: 'simdrag', items: n }); return; }   // 測試：到這裡為止，不交給系統
+  var sess = view.beginDraggingSessionWithItemsEventSource(items, e, view);
+  if (!sess || sess.isNil()) { log('系統沒有開始拖曳'); dragging = false; down = null; say({ ev: 'err', msg: 'drag session nil' }); return; }
+  sess.setAnimatesToStartingPositionsOnCancelOrFail(true);
+  sess.setDraggingFormation(2);
+  // 拖的過程中小視窗維持原樣，不去動它（這個狀態是用真的滑鼠驗證過的）。它蓋住的是被拖的那張卡片自己的位置，那裡本來就不是可以放的地方。
+}
+
+var ctl = $.SlateDragCtl.alloc.init;
+$.NSNotificationCenter.defaultCenter.addObserverSelectorNameObject(ctl, 'gotData:', $.NSFileHandleReadCompletionNotification, inp);
+inp.readInBackgroundAndNotify;
+$.NSTimer.scheduledTimerWithTimeIntervalTargetSelectorUserInfoRepeats(0.05, ctl, 'tick:', null, true);
+say({ ev: 'ready', v: 5 });
+app.run;
+</script>
+<script>
+{
+/* ---------- constants ---------- */
+const CATS=[
+ {id:'home',name:'總覽',c:'#f4f4f5',ic:'grid',sub:'每個分類、每個專案一個資料夾'},
+ {id:'recent',name:'最近',c:'#eef3f6',ic:'clock',sub:'全部素材，最新的排最前'},
+ {id:'inbox',name:'待分類',c:'#d58cff',ic:'inbox',sub:'剛進來、還沒歸位的素材'},
+ {id:'char',name:'人物',c:'#ff6b8b',ic:'user',dir:'人物',sub:'角色卡、定妝照，按角色分抽屜'},
+ {id:'scene',name:'場景',c:'#27c49a',ic:'scene',dir:'場景',sub:'場景圖和環境參考'},
+ {id:'ref',name:'參考',c:'#ffb547',ic:'layers',dir:'參考',sub:'道具、特效、風格、運鏡參考'},
+ {id:'clip',name:'生成片段',c:'#8f86ff',ic:'film',dir:'生成片段',sub:'生成出來的原始片段'},
+ {id:'final',name:'成片',c:'#45a8ff',ic:'play',dir:'成片',sub:'剪好的正片、花絮、vlog'},
+ {id:'audio',name:'聲音',c:'#b8e64a',ic:'wave',dir:'聲音',sub:'音色參考、配樂、音效'},
+ {id:'doc',name:'文件',c:'#a9b6c9',ic:'doc',dir:'文件',sub:'提示詞、劇本、交接檔'},
+];
+const CAT=Object.fromEntries(CATS.map(c=>[c.id,c]));
+const REALCATS=CATS.filter(c=>c.id!=='home'&&c.id!=='recent');  // 真的會放素材的分類
+// 專案由使用者自己建，存在 settings.projs：{id,name,dir,c,desc}。「其他」是內建的，放看不出專案的素材，不能改也不能刪。
+const OTHER={id:'other',name:'其他',c:'#8a94a6',dir:'其他'};
+const PAL=['#ff8a5c','#5cc8ff','#c06cff','#ffd166','#7ee081','#ff6fae','#4fd6c4','#9aa7ff','#f4a259','#dfe86b'];
+const projs=()=>[...(S.set?.projs||[]),OTHER];
+const projOf=id=>id==='other'?OTHER:(S.set?.projs||[]).find(p=>p.id===id)||null;
+const DRAG_EXT=['png','jpg','jpeg','webp','gif','bmp','avif'];   // 瀏覽器自己顯示得了的圖片格式
+const EXT={image:['png','jpg','jpeg','webp','heic','heif','gif','bmp','tif','tiff','avif'],video:['mp4','mov','m4v','webm','mkv','avi'],audio:['mp3','wav','m4a','aac','flac','ogg','aif','aiff'],doc:['txt','md','pdf','docx','doc','pages','json','srt','rtf','csv','xlsx']};
+const MIME={png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',gif:'image/gif',bmp:'image/bmp',avif:'image/avif',mp4:'video/mp4',m4v:'video/mp4',mov:'video/quicktime',webm:'video/webm',mkv:'video/x-matroska',mp3:'audio/mpeg',wav:'audio/wav',m4a:'audio/mp4',aac:'audio/aac',flac:'audio/flac',ogg:'audio/ogg',aif:'audio/aiff',aiff:'audio/aiff'};
+const TEXT_EXT=['txt','md','json','srt','csv'];
+const INBOX='_收件匣',UPLOAD='_上傳順序';
+const WOPT={titleBarStyle:'hidden',trafficLightPosition:{x:24,y:24},width:1400,height:900,minWidth:960,minHeight:620,vibrancy:'hud',visualEffectState:'active'};
+
+/* ---------- helpers ---------- */
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const J=(...p)=>p.filter(x=>x!=='').join('/').replace(/\/+/g,'/');
+const extOf=n=>((String(n).match(/\.([^.\/]+)$/)||[])[1]||'').toLowerCase();
+const kindOf=n=>{const e=extOf(n);for(const k in EXT)if(EXT[k].includes(e))return k;return null};
+const baseOf=p=>p.split('/').pop();
+const dirOf=p=>p.slice(0,p.lastIndexOf('/'));
+const pad=n=>String(n).padStart(2,'0');
+const fmtSize=b=>b==null?'—':b>=1e9?(b/1e9).toFixed(2)+' GB':b>=1e6?(b/1e6).toFixed(1)+' MB':Math.max(1,Math.round(b/1e3))+' KB';
+const fmtDur=s=>{if(s==null)return'';const t=Math.round(s);return Math.floor(t/60)+':'+pad(t%60)};
+function fmtTime(ms){if(!ms)return'—';const d=new Date(ms),n=new Date(),diff=(n-d)/1000;if(diff<60)return'剛剛';if(diff<3600)return Math.floor(diff/60)+' 分鐘前';const hm=pad(d.getHours())+':'+pad(d.getMinutes());if(d.toDateString()===n.toDateString())return'今天 '+hm;const y=new Date(n);y.setDate(n.getDate()-1);if(d.toDateString()===y.toDateString())return'昨天 '+hm;return(d.getFullYear()!==n.getFullYear()?d.getFullYear()+'/':'')+(d.getMonth()+1)+'/'+d.getDate()+' '+hm}
+const IC={
+ clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+ inbox:'<path d="M4 13.5h4.2l1.6 2.5h4.4l1.6-2.5H20"/><path d="M6.2 5h11.6L20 13.5V19H4v-5.5z"/>',
+ user:'<circle cx="12" cy="8" r="3.6"/><path d="M4.8 19.5c1.3-3.6 4-5.2 7.2-5.2s5.9 1.6 7.2 5.2"/>',
+ scene:'<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="m3.5 16 5-5 4 4 2.5-2.5 5.5 5"/><circle cx="15.5" cy="9" r="1.4"/>',
+ layers:'<path d="m12 4 8.5 4.5L12 13 3.5 8.5z"/><path d="m3.5 12.5 8.5 4.5 8.5-4.5"/><path d="m3.5 16.3 8.5 4.2 8.5-4.2" opacity=".55"/>',
+ film:'<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M7.5 4.5v15M16.5 4.5v15M3.5 9.5h4M3.5 14.5h4M16.5 9.5h4M16.5 14.5h4"/>',
+ play:'<rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="m10.5 9.2 4.3 2.8-4.3 2.8z"/>',
+ wave:'<path d="M4 10.5v3M7.5 7.5v9M11 4.5v15M14.5 8v8M18 10v4M21 11.2v1.6"/>',
+ doc:'<path d="M7 3.5h6.5l5 5v12H7z"/><path d="M13.5 3.5v5h5M9.8 13h6M9.8 16.5h4"/>',
+ gear:'<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
+ search:'<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ spark:'<path d="M12 3.5 13.8 9l5.7 1.8-5.7 1.8L12 18.2l-1.8-5.6L4.5 10.8 10.2 9z"/>',
+ folder:'<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',
+ eye:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
+ trash:'<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 12.5h9l1-12.5"/>',
+ redo:'<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4h-4"/>',
+ x:'<path d="m6 6 12 12M18 6 6 18"/>',
+ chev:'<path d="m14.5 6-6 6 6 6"/>',
+ copy:'<rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5v-2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/>',
+ up:'<path d="M12 16V4.5M7 9.5l5-5 5 5"/><path d="M4.5 15v3.5a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V15"/>',
+ open:'<path d="M14 4.5h5.5V10M19.5 4.5 11 13"/><path d="M18 14v4.5a2 2 0 0 1-2 2H6.5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2H11"/>',
+ star:'<path d="m12 4 2.4 5 5.4.7-4 3.7 1 5.4L12 16.2l-4.8 2.6 1-5.4-4-3.7 5.4-.7z"/>',
+ pause:'<path d="M9 6v12M15 6v12"/>',
+ resume:'<path d="m8 5.5 11 6.5-11 6.5z"/>',
+ slate:'<path d="M4 10h16v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="m4 10-.6-3.3 15.4-2.8.6 3.3z"/><path d="m8.2 6 2.3 3M12.6 5.2l2.3 3"/>',
+ eyeoff:'<path d="M3 3l18 18"/><path d="M10.6 5.6A9.5 9.5 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a16 16 0 0 1-3 3.8M6.3 6.8C3.9 8.6 2.5 12 2.5 12S6 18.5 12 18.5c1.6 0 3-.4 4.2-1"/>',
+ grid:'<rect x="4" y="4" width="6.6" height="6.6" rx="1.9"/><rect x="13.4" y="4" width="6.6" height="6.6" rx="1.9"/><rect x="4" y="13.4" width="6.6" height="6.6" rx="1.9"/><rect x="13.4" y="13.4" width="6.6" height="6.6" rx="1.9"/>',
+ grip:'<circle cx="9" cy="6" r="1.4" fill="currentColor" stroke="none"/><circle cx="15" cy="6" r="1.4" fill="currentColor" stroke="none"/><circle cx="9" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="9" cy="18" r="1.4" fill="currentColor" stroke="none"/><circle cx="15" cy="18" r="1.4" fill="currentColor" stroke="none"/>',
+ dots:'<circle cx="5.5" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.5" fill="currentColor" stroke="none"/>',
+ pen:'<path d="m5 19 1-4.2L16.6 4.3a2 2 0 0 1 3 3L9.2 18z"/><path d="m14.6 6.4 3 3"/>',
+};
+// App 的標誌（跟 Dock 圖標同一個造型）：兩根圓頭的黑色板條，上面那根從左邊掀起——場記板「打板」的那一下。
+const logoSVG=s=>`<svg width="${s}" height="${s}" viewBox="0 0 48 48" aria-hidden="true" fill="#0c0c0d"><rect x="10.5" y="28.6" width="27" height="8.4" rx="4.2"/><rect x="10.5" y="18.3" width="26.4" height="8" rx="4" transform="rotate(-24 14.5 22.3)"/></svg>`;
+const icon=(n,s=20)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]||''}</svg>`;
+
+/* ---------- state ---------- */
+const S={desk:null,sampleP:null,sample:undefined,home:'',root:'',items:[],set:null,view:'home',proj:'all',char:null,q:'',aiHits:null,aiQ:'',sort:'created',sel:new Set(),last:null,tray:[],open:null,demo:false,aiOff:false,paused:false,limit:300,ready:false,importing:0};
+let F=null;
+const byId=id=>S.items.find(i=>i.id===id);
+const meta=()=>J(S.root,'.director');
+const pathOf=it=>J(S.root,it.rel);
+
+/* ---------- toasts ---------- */
+function toast(msg,kind=''){const t=document.createElement('div');t.className='toast '+kind;t.innerHTML='<i></i><span></span>';t.lastChild.textContent=msg;$('#toasts').append(t);setTimeout(()=>{t.style.transition='opacity .4s';t.style.opacity='0';setTimeout(()=>t.remove(),400)},kind==='err'?7000:4200)}
+
+/* ---------- process runner ---------- */
+// 回傳 {code,out,err,timeout}。超過 ms 就中止程式；中止後就算一直等不到 close 事件，1.5 秒後也照樣回來，佇列才不會被卡死。
+function run(cmd,args,ms=30000){return new Promise(res=>{let out='',err='',done=false,late=false,p,t;
+ const fin=(code,e)=>{if(done)return;done=true;clearTimeout(t);res({code,out,err:e||err,timeout:late})};
+ try{p=S.desk.childProcess.spawn(cmd,args)}catch(e){fin(-1,String(e.message||e));return}
+ t=setTimeout(()=>{late=true;try{Promise.resolve(p.kill('SIGKILL')).catch(()=>{})}catch(e){}setTimeout(()=>fin(-2,'timeout'),1500)},ms);
+ p.stdout.on('data',d=>out+=d);p.stderr.on('data',d=>err+=d);
+ p.on('error',e=>fin(-1,String(e.message||e)));p.on('close',code=>fin(code))})}
+
+/* ---------- persistence ---------- */
+async function readJSON(p,def){try{return JSON.parse(await F.readFile(p,'utf8'))}catch(e){return def}}
+// 同一個檔的寫入要排隊：先寫暫存檔再改名，兩次存檔同時進行的話，後一個改名時暫存檔已經被前一個搬走了
+const WQ=new Map();
+function writeJSON(p,obj){const text=JSON.stringify(obj),job=(WQ.get(p)||Promise.resolve()).catch(()=>{}).then(async()=>{const tmp=p+'.tmp';await F.writeFile(tmp,text,'utf8');await F.rename(tmp,p)});WQ.set(p,job);return job}
+let saveT=null;
+function save(){if(S.demo)return;clearTimeout(saveT);saveT=setTimeout(()=>writeJSON(J(meta(),'index.json'),{v:1,items:S.items}).catch(e=>toast('素材索引存不了：'+e.message,'err')),500)}
+function saveSet(){if(S.demo)return;writeJSON(J(meta(),'settings.json'),S.set).catch(e=>toast('設定存不了：'+e.message,'err'))}
+
+/* ---------- media URLs ---------- */
+const TH=new Map();
+const FU=new Map();
+function dropThumb(id){const u=TH.get(id);if(u&&u.startsWith('blob:'))URL.revokeObjectURL(u);TH.delete(id)}
+async function thumbURL(it){if(!it)return null;if(TH.has(it.id))return TH.get(it.id);let url=null;
+ try{if(S.demo)url=demoArt(it);
+  else if(it.thumb){const b=await F.readFile(J(meta(),'thumbs',it.id+'.png'));url=URL.createObjectURL(new Blob([b],{type:'image/png'}))}
+  else if(it.kind==='image'&&it.size<20e6&&['png','jpg','jpeg','webp','gif'].includes(extOf(it.name))){const b=await F.readFile(pathOf(it));url=URL.createObjectURL(new Blob([b],{type:MIME[extOf(it.name)]}))}}catch(e){}
+ TH.set(it.id,url);return url}
+async function fileURL(it){if(S.demo)return demoArt(it);if(FU.has(it.id)){const u=FU.get(it.id);FU.delete(it.id);FU.set(it.id,u);return u}
+ const b=await F.readFile(pathOf(it));const url=URL.createObjectURL(new Blob([b],{type:MIME[extOf(it.name)]||'application/octet-stream'}));FU.set(it.id,url);
+ while(FU.size>8){const [k,u]=FU.entries().next().value;FU.delete(k);URL.revokeObjectURL(u)}return url}
+// 給 AI 看的圖：優先用縮圖（PNG）。沒有縮圖時才送原檔，而且只送 AI 收的 png／jpg；空檔、讀不懂的檔不送。
+async function thumbBlob(it){if(!it)return null;try{if(it.thumb){const b=await F.readFile(J(meta(),'thumbs',it.id+'.png'));return b.length?new Blob([b],{type:'image/png'}):null}
+ if(it.kind==='image'&&it.size>0&&it.size<15e6&&PROBE.get(it.id)?.ok!==false&&['png','jpg','jpeg'].includes(extOf(it.name))){const b=await F.readFile(pathOf(it));return b.length?new Blob([b],{type:MIME[extOf(it.name)]}):null}}catch(e){}return null}
+
+/* ---------- import ---------- */
+async function uniquePath(dir,name){await F.mkdir(dir,{recursive:true});let p=J(dir,name);if(!await F.exists(p))return p;const m=name.match(/^(.*?)(\.[^.]*)?$/);for(let i=2;i<1000;i++){p=J(dir,`${m[1]}-${i}${m[2]||''}`);if(!await F.exists(p))return p}return J(dir,`${m[1]}-${Date.now()}${m[2]||''}`)}
+async function moveFile(a,b){try{await F.rename(a,b)}catch(e){if(/EXDEV/.test(e.message)){await F.copyFile(a,b);await S.desk.shell.trashItem(a).catch(()=>{})}else throw e}}
+function newItem(path,orig,st){return{id:uid(),rel:path.slice(S.root.length+1),name:baseOf(path),orig,kind:kindOf(path),cat:'inbox',proj:null,chars:[],desc:'',label:'',tags:[],created:Math.round(st.birthtimeMs||st.mtimeMs||Date.now()),added:Date.now(),size:st.size||0,dur:null,thumb:false,st:'new'}}
+async function collect(p,out,depth,mediaOnly){if(p===S.root||p.startsWith(S.root+'/'))return;let st;try{st=await F.stat(p)}catch(e){return}
+ if(st.isDirectory){const nm=baseOf(p);if(depth>8)return;if(depth>0&&(nm.startsWith('.')||/\.(app|photoslibrary|fcpbundle|bundle|framework|lrlibrary|imovielibrary)$/i.test(nm)))return;let ents;try{ents=await F.readdir(p)}catch(e){return}
+  for(const e of ents){if(e.name.startsWith('.'))continue;await collect(J(p,e.name),out,depth+1,mediaOnly)}}
+ else if(st.isFile){const k=kindOf(p);if(k&&!(mediaOnly&&k==='doc'))out.push({p,st})}}
+async function importOne({p,st}){const dest=await uniquePath(J(S.root,INBOX),baseOf(p));await moveFile(p,dest);const it=newItem(dest,p,st);S.items.unshift(it);return it}
+async function importFiles(list){let n=0,bad=0;S.importing=(S.importing||0)+1;try{for(const f of list){try{const it=await importOne(f);enqueue(it);n++;if(n%8===0){save();render()}}catch(e){bad++;console.warn(e)}}}finally{S.importing--}save();render();return{n,bad}}
+async function importFolder(){const dir=await pickFolder('整理一個資料夾','搬進素材庫');if(!dir)return;
+ toast('正在清點資料夾…');const list=[];await collect(dir,list,0,false);
+ if(!list.length){toast('這個資料夾裡沒有圖片、影片、聲音或文件','warn');return}
+ const ok=await confirmBox(`把「${baseOf(dir)}」裡的 ${list.length} 個素材搬進素材庫？`,'原檔會從原來的位置移走，在素材庫裡按分類放好；不會刪除任何東西。','搬進來');
+ if(!ok)return;const r=await importFiles(list);toast(`已搬進 ${r.n} 個檔案${r.bad?`，${r.bad} 個搬不動`:''}，AI 正在分類`)}
+async function importDropped(files){if(S.demo){toast('安裝成 App 之後才能把檔案收進來','warn');return}let n=0,ro=0;
+ for(const f of files){if(extOf(f.name)==='json'&&f.size<3e5){let r=null;try{r=importRoster(JSON.parse(await f.text()))}catch(e){}if(r){ro++;rosterToast(r);S.redrawSet?.();continue}}   // 名單檔不當素材收
+  if(!kindOf(f.name))continue;if(f.size>1.5e9){toast(`「${f.name}」太大了，用「整理資料夾」搬進來`,'warn');continue}
+  try{const dest=await uniquePath(J(S.root,INBOX),f.name);await F.writeFile(dest,new Uint8Array(await f.arrayBuffer()));const it=newItem(dest,f.name,{birthtimeMs:f.lastModified,size:f.size});S.items.unshift(it);enqueue(it);n++}catch(e){toast(`「${f.name}」收不進來：${e.message}`,'err')}}
+ save();render();if(n)toast(`已收進 ${n} 個檔案，AI 正在分類`);else if(!ro)toast('沒有可以收的檔案（圖片、影片、聲音、文件）','warn')}
+
+/* ---------- placement ---------- */
+const safe=s=>String(s).replace(/[\/:]/g,'-').trim()||'未命名';
+function targetDir(it){if(it.cat==='inbox')return J(S.root,INBOX);const p=projOf(it.proj)||OTHER,c=CAT[it.cat];let d=J(S.root,p.dir,c.dir);if(it.cat==='char')d=J(d,it.chars.length===1?safe(it.chars[0]):it.chars.length?'合照':'未分角色');return d}
+async function place(it){if(S.demo)return;const cur=pathOf(it),dir=targetDir(it);if(dirOf(cur)===dir)return;try{const dest=await uniquePath(dir,it.name);await F.rename(cur,dest);it.rel=dest.slice(S.root.length+1);it.name=baseOf(dest)}catch(e){toast(`「${it.name}」搬不到新分類：${e.message}`,'err')}}
+
+/* ---------- thumbnails & probing (macOS built-ins) ----------
+   2026-12-14 在 macOS 26.6 上用真的工具測過，下面的寫法都是照實測結果來的：
+   · qlmanage -t -s 640 -o 目錄 檔案 → 輸出「原檔名.png」，長邊 640、比例不變，一般 0.1–0.2 秒。
+   · 它遇到畫不出來的檔案不會報錯，而是永遠不結束：webm、mkv、srt、壞掉或 0 位元組的檔、只有聲音的 mp4 都會。
+   · mdls 靠 Spotlight 索引：剛出現的檔案前 1–3 秒全是 (null)，沒被索引的位置（外接碟、關掉 Spotlight）永遠是 (null)。
+   · sips／avmediainfo／afinfo 直接讀檔（20–50 毫秒，不靠索引），壞檔會馬上失敗、不會卡：
+     sips 回 0 但沒有 pixelWidth 數字；avmediainfo 回 205 並印 Failed to load asset；afinfo 回 1。
+   所以順序是：先 probe（直接讀檔 → 讀不到才問 mdls → 最後才用內建播放器），知道檔案讀不讀得懂之後再做縮圖：
+   讀不懂的不叫 qlmanage（免得卡住），影片改用內建播放器抓一格；qlmanage 另外有短超時，同一種副檔名連續超時就先不試。 */
+const QL_SKIP=new Set(['webm','mkv','srt']);
+const QL={};            // 每種副檔名：qlmanage 成功幾次、超時幾次
+const PROBE=new Map();  // id → {ok}：直接讀檔的工具讀不讀得懂這個檔。只在這次執行期間用，不存進索引
+async function qlThumb(it){const ext=extOf(it.name),s=QL[ext]||(QL[ext]={ok:0,bad:0,n:0});
+ if(QL_SKIP.has(ext)||!it.size||PROBE.get(it.id)?.ok===false)return false;
+ if(s.bad>=2&&!s.ok&&(++s.n)%8)return false;
+ const src=pathOf(it),tmp=J(meta(),'tmp',it.id);await F.mkdir(tmp,{recursive:true});
+ try{const r=await run('/usr/bin/qlmanage',['-t','-s','640','-o',tmp,src],it.kind==='video'?15000:10000);const out=J(tmp,baseOf(src)+'.png');
+  if(await F.exists(out)){await F.rename(out,J(meta(),'thumbs',it.id+'.png'));s.ok++;return true}
+  if(r.timeout)s.bad++;return false}
+ finally{F.rm(tmp,{recursive:true,force:true}).catch(()=>{})}}
+function withVideo(it,use,ms=12000){return new Promise(async res=>{let url;try{if(it.size>300e6)throw 0;url=await fileURL(it)}catch(e){res(null);return}
+ const v=document.createElement('video');Object.assign(v,{muted:true,preload:'auto',playsInline:true});
+ const fin=x=>{clearTimeout(t);v.onerror=v.onloadedmetadata=v.onseeked=v.ondurationchange=null;v.removeAttribute('src');try{v.load()}catch(e){}res(x)};
+ const t=setTimeout(()=>fin(null),ms);v.onerror=()=>fin(null);v.onloadedmetadata=()=>{try{use(v,fin)}catch(e){fin(null)}};v.src=url})}
+async function videoThumb(it){const b=await withVideo(it,(v,fin)=>{if(!v.videoWidth){fin(null);return}
+  v.onseeked=()=>{try{const k=Math.min(1,640/Math.max(v.videoWidth,v.videoHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(v.videoWidth*k));c.height=Math.max(1,Math.round(v.videoHeight*k));c.getContext('2d').drawImage(v,0,0,c.width,c.height);c.toBlob(fin,'image/png')}catch(e){fin(null)}};
+  v.currentTime=isFinite(v.duration)&&v.duration>0?Math.min(v.duration/2,3):.1});
+ if(!b)return false;await F.writeFile(J(meta(),'thumbs',it.id+'.png'),new Uint8Array(await b.arrayBuffer()));return true}
+// qlmanage 沒畫出來的圖片：瀏覽器自己解得開的格式就自己縮
+async function imageThumb(it){const ext=extOf(it.name);if(!['png','jpg','jpeg','webp','gif','bmp','avif'].includes(ext)||!it.size||it.size>60e6||PROBE.get(it.id)?.ok===false)return false;
+ const bmp=await createImageBitmap(new Blob([await F.readFile(pathOf(it))],{type:MIME[ext]}));const W=bmp.width,H=bmp.height,k=Math.min(1,640/Math.max(W,H)),c=document.createElement('canvas');
+ c.width=Math.max(1,Math.round(W*k));c.height=Math.max(1,Math.round(H*k));c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);bmp.close?.();if(!it.w){it.w=W;it.h=H}
+ const out=await new Promise(r=>c.toBlob(r,'image/png'));if(!out)return false;await F.writeFile(J(meta(),'thumbs',it.id+'.png'),new Uint8Array(await out.arrayBuffer()));return true}
+async function makeThumb(it){if(it.kind==='audio'||(it.kind==='doc'&&TEXT_EXT.includes(extOf(it.name))))return;
+ let ok=await qlThumb(it).catch(()=>false);
+ if(!ok&&it.kind==='video')ok=await videoThumb(it).catch(()=>false);
+ if(!ok&&it.kind==='image')ok=await imageThumb(it).catch(()=>false);
+ if(ok){it.thumb=true;dropThumb(it.id);paintCard(it)}}
+const numOf=(s,re)=>{const m=String(s||'').match(re);if(!m)return null;const n=parseFloat(m[1].includes('.')?m[1].replace(/,/g,''):m[1].replace(',','.'));return isFinite(n)?n:null};
+async function probe(it){const p=pathOf(it),need=()=>it.kind==='image'?!it.w:it.dur==null,pr={};PROBE.set(it.id,pr);
+ const ran=r=>typeof r.code==='number'&&r.code>=0&&!r.timeout;
+ if(it.kind==='image'){const r=await run('/usr/bin/sips',['-g','pixelWidth','-g','pixelHeight',p],8000);it.w=numOf(r.out,/pixelWidth:\s*(\d+)/);it.h=numOf(r.out,/pixelHeight:\s*(\d+)/);if(ran(r))pr.ok=!!it.w}
+ else if(it.kind==='video'){const r=await run('/usr/bin/avmediainfo',[p],10000);it.dur=numOf(r.out,/^Duration:\s*([\d.,]+)\s*sec/m);const m=r.out.match(/Presentation Dimensions:\s*(\d+)\s*x\s*(\d+)/);if(m){it.w=+m[1];it.h=+m[2]}
+  if(ran(r)){pr.ok=it.dur!=null;if(pr.ok&&!/^Track \d+: Video/m.test(r.out)&&/^Track \d+: Sound/m.test(r.out))it.kind='audio'}}  // 只有聲音的 mp4／mov 其實是聲音素材
+ else if(it.kind==='audio'){const r=await run('/usr/bin/afinfo',[p],8000);it.dur=numOf(r.out,/estimated duration:\s*([\d.,]+)\s*sec/)}
+ if(need()){const r=await run('/usr/bin/mdls',['-name','kMDItemDurationSeconds','-name','kMDItemPixelWidth','-name','kMDItemPixelHeight',p],8000);
+  const g=k=>numOf(r.out,new RegExp(k+'\\s*=\\s*([\\d.]+)'));it.dur=it.dur??g('kMDItemDurationSeconds');it.w=it.w||g('kMDItemPixelWidth');it.h=it.h||g('kMDItemPixelHeight')}
+ if(need()&&it.kind!=='image'&&it.size<250e6)await mediaMeta(it)}
+// 最後一招：用內建播放器讀長度和尺寸。螢幕錄影產生的 webm 檔頭沒寫長度（Infinity），要跳到最後才知道。
+async function mediaMeta(it){let url;try{url=await fileURL(it)}catch(e){return}
+ await new Promise(res=>{const v=document.createElement(it.kind==='audio'?'audio':'video');v.preload='metadata';v.muted=true;
+  const fin=()=>{clearTimeout(t);v.onloadedmetadata=v.ondurationchange=v.onerror=null;v.removeAttribute('src');try{v.load()}catch(e){}res()};
+  const t=setTimeout(fin,9000);
+  const got=()=>{if(v.videoWidth&&!it.w){it.w=v.videoWidth;it.h=v.videoHeight}if(isFinite(v.duration)&&v.duration>0){it.dur=v.duration;if(it.kind==='video'&&!v.videoWidth)it.kind='audio';return true}return false};
+  v.onloadedmetadata=()=>{if(got()||isFinite(v.duration)){fin();return}v.ondurationchange=()=>{if(got())fin()};try{v.currentTime=1e9}catch(e){fin()}};
+  v.onerror=fin;v.src=url})}
+
+// 「打不開」的判斷：做不出縮圖，而且是空檔，或系統自己的工具明確說讀不懂。
+// 影片只認 mp4／mov／m4v：avmediainfo 本來就不認 webm、mkv、avi，那些讀不懂不代表檔案壞掉。
+function unreadable(it){if(it.thumb||(it.kind!=='image'&&it.kind!=='video'))return false;if(!it.size)return true;
+ return PROBE.get(it.id)?.ok===false&&(it.kind==='image'||['mp4','mov','m4v'].includes(extOf(it.name)))}
+
+/* ---------- 認角色：參考圖 ＋ 對照表 ----------
+   使用者親手標對（或按「是」確認）的人物圖，會自動變成那個角色的「參考圖」（chars[].refs，每個角色最多 4 張，第一張是主要的）。
+   辨識分兩步：vision() 先分類、數人頭；有人的話 identify() 把所有角色的參考圖拼成「對照表」（一張圖 9 格，格子下面寫名字，最多 3 張）
+   連同素材一起送給 AI 比對。有參考圖而且 AI 很有把握才直接標上；其餘（像但不確定、或只憑文字描述猜的）放進 item.sug，
+   在卡片和詳情上顯示「待確認」，使用者按一下才算數，而他的確認又會變成新的參考圖。 */
+const REF_MAX=4,SURE=.85;
+const confirmed=it=>!!it.cok||(!!it.lock&&it.chars.length>0);          // 角色是使用者親手標或確認過的（舊資料沒有 cok，用 lock 判斷）
+const refOK=(it,c)=>confirmed(it)&&!it.noref&&it.kind==='image'&&it.cat==='char'&&!it.bad&&it.chars.length===1&&it.chars[0]===c.name;   // 夠格當參考圖：只有他一個人的人物圖
+const refsOf=c=>(c.refs||[]).filter(byId);
+function setSug(it,names){const a=[...new Set(names||[])].filter(n=>S.set.chars.some(c=>c.name===n)&&!it.chars.includes(n)).slice(0,3);if(a.length)it.sug=a;else delete it.sug}
+// 素材的角色變了之後，把參考圖名單對齊：不再夠格的拿掉；剛被確認的自動加進去
+// hard＝使用者親手改了這張的角色（AI 沒認出來或認錯）：參考圖滿了的話，用它換掉最舊的一張（第一張主要的不動），留下最難認的造型
+function syncRefs(it,hard){let ch=false,first=false;for(const c of S.set.chars){const cur=refsOf(c),has=cur.includes(it.id),ok=refOK(it,c);
+  if(has&&!ok){c.refs=cur.filter(x=>x!==it.id);ch=true}
+  else if(!has&&ok){if(cur.length<REF_MAX){c.refs=[...cur,it.id];ch=true;if(!cur.length)first=true}else if(hard){c.refs=[cur[0],...cur.slice(2),it.id];ch=true}}}
+ if(ch)saveSet();if(first)queueReID();   // 只有某個角色第一次有參考圖時才自動重認（不然每確認一張就重認幾十張，太耗用量）
+ return ch}
+// 使用者明確按「設為參考圖」：放到第一張（主要的），滿了就把最後一張換掉
+function makeRef(it,c){it.cok=true;delete it.noref;const was=refsOf(c).length,rest=refsOf(c).filter(x=>x!==it.id).slice(0,REF_MAX-1);c.refs=[it.id,...rest];saveSet();save();if(!was)queueReID()}
+// 參考圖有變：過一下自動把「還沒確認過」的人物素材重認一次（最多 40 個，更多的請按「用參考圖重認」）
+let reidT=0;
+function pendingID(){return S.items.filter(i=>(i.kind==='image'||i.kind==='video')&&!i.bad&&!confirmed(i)&&i.cat!=='inbox'&&(i.cat==='char'||i.ppl>0||i.sug?.length))}
+function queueReID(){clearTimeout(reidT);if(S.demo)return;reidT=setTimeout(()=>{if(S.demo||!S.set.ai||S.aiOff||S.paused||!S.set.chars.some(c=>refsOf(c).length))return;
+  const list=pendingID().sort((a,b)=>b.created-a.created).slice(0,40);if(list.length){reID(list);toast(`記住新的參考圖了，正在重認 ${list.length} 個還沒確認的素材`)}},2500)}
+function reID(list){if(S.demo){toast('安裝成 App 之後才能識別','warn');return}S.aiOff=false;for(const it of list){it.reid=true;enqueue(it)}}
+// 送給 AI 的圖盡量大一點（縮圖只有 640，臉太小）：圖片用原檔縮到 1568 以內，影片只能用那一格縮圖
+async function bigBlob(it){try{if(it.kind==='image'&&DRAG_EXT.includes(extOf(it.name))&&it.size>0&&it.size<40e6&&PROBE.get(it.id)?.ok!==false){
+   const bm=await createImageBitmap(new Blob([await F.readFile(pathOf(it))],{type:MIME[extOf(it.name)]})),k=Math.min(1,1568/Math.max(bm.width,bm.height)),c=document.createElement('canvas');
+   c.width=Math.max(1,Math.round(bm.width*k));c.height=Math.max(1,Math.round(bm.height*k));c.getContext('2d').drawImage(bm,0,0,c.width,c.height);bm.close?.();
+   const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.9));if(b)return b}}catch(e){}
+ return thumbBlob(it)}
+async function refBitmap(it){try{if(it.kind==='image'&&DRAG_EXT.includes(extOf(it.name))&&it.size>0&&it.size<25e6)return await createImageBitmap(new Blob([await F.readFile(pathOf(it))],{type:MIME[extOf(it.name)]}))}catch(e){}
+ const b=await thumbBlob(it);return b?createImageBitmap(b).catch(()=>null):null}
+// 對照表：一張 1536 寬的圖，每列 3 格，每格是一張參考圖，下面寫角色名字。內容沒變就用上次畫好的。
+const SHEET={sig:'',blobs:[]};
+async function refSheets(maxSheets,firstProj){let cs=S.set.chars.filter(c=>refsOf(c).length);if(!cs.length||maxSheets<1)return null;
+ const cap=maxSheets*9;if(cs.length>cap)cs=[...cs.filter(c=>c.proj===firstProj),...cs.filter(c=>c.proj!==firstProj)].slice(0,cap);   // 放不下時，同專案的角色優先
+ const per=Math.max(1,Math.min(REF_MAX,Math.floor(cap/cs.length))),cells=[];for(const c of cs)for(const id of refsOf(c).slice(0,per))cells.push([c.name,id]);
+ const sig=cells.map(x=>x.join('\u0001')).join('\u0002');if(sig===SHEET.sig&&SHEET.blobs.length)return SHEET;
+ const blobs=[];for(let i=0;i<cells.length;i+=9){const part=cells.slice(i,i+9),cv=document.createElement('canvas');cv.width=1536;cv.height=Math.ceil(part.length/3)*436;
+  const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);
+  for(const [j,[name,id]] of part.entries()){const X=(j%3)*512,Y=Math.floor(j/3)*436;x.fillStyle='#14181a';x.fillRect(X+4,Y+4,504,380);const bm=await refBitmap(byId(id));
+   if(bm){const k=Math.min(504/bm.width,380/bm.height),w=bm.width*k,h=bm.height*k;x.drawImage(bm,X+4+(504-w)/2,Y+4+(380-h)/2,w,h);bm.close?.()}
+   x.fillStyle='#000';x.font='700 30px -apple-system,"PingFang TC","Helvetica Neue",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(name.slice(0,16),X+256,Y+411,496)}
+  const b=await new Promise(r=>cv.toBlob(r,'image/jpeg',.88));if(b)blobs.push(b)}
+ SHEET.sig=sig;SHEET.blobs=blobs;return SHEET}
+// 比對角色。guess 是「只憑文字描述」猜的名字。結果寫進 it.chars（有把握的）和 it.sug（待確認的）。
+async function identify(it,maxCount,guess=[]){const withRef=new Set(S.set.chars.filter(c=>refsOf(c).length).map(c=>c.name));
+ const sure=[];let maybe=guess.filter(n=>!withRef.has(n)),asked=false;   // 這個角色還沒有參考圖：只是照描述猜的，一律請使用者確認
+ if(withRef.size&&(it.cat==='char'||it.ppl>0||guess.length)){const sh=await refSheets(Math.min(3,(maxCount||2)-1),it.proj),target=sh&&sh.blobs.length?await bigBlob(it):null;
+  if(target){asked=true;const noRef=S.set.chars.filter(c=>!withRef.has(c.name)),n=sh.blobs.length;
+   const r=await S.sample.json(`你在幫影視創作者整理素材。前 ${n} 張圖是「角色對照表」：每一格是一張他已經確認過的角色參考圖，格子下面的黑字是角色的名字；同一個角色可能佔好幾格（不同造型）。最後一張圖是要辨認的素材${it.kind==='video'?'（影片的其中一幀）':''}。
+素材檔名：「${baseOf(it.orig||it.name)}」（檔名只能當旁證，不能只靠它）
+對照表裡是使用者自己作品裡的角色（角色卡、定妝照），參考圖和名字都是他自己標的，請只做圖和圖之間的比對：最後一張圖裡出現的每個人，是對照表裡的哪個角色。
+重點看不容易變的地方：臉型、五官的比例和間距、眼睛和眉毛的形狀、鼻子、嘴唇、下顎線、年齡感、膚色、體型。
+髮型、髮色、衣服、妝容、眼鏡、配件都會換，不要因為這些不一樣就說不是，也不要只因為這些一樣就說是。
+對照表裡沒有的人不要硬套。${noRef.length?`\n下面這些角色還沒有參考圖，只有文字描述；像的話可以列出來，但 conf 不要超過 0.7：\n${rosterText(noRef)}`:''}
+只回一個 JSON 物件：{"people":1,"matches":[{"name":"角色名","conf":0.9}]}
+conf：0.85 以上＝幾乎確定是同一個人；0.6 到 0.85＝像，但不敢確定；低於 0.6 的不要列。沒有任何人對得上就回空陣列。`,{images:[...sh.blobs,target],modelTier:'default'});
+   if(r&&+r.people>=0&&!it.ppl)it.ppl=Math.min(99,Math.round(+r.people)||0);
+   for(const m of Array.isArray(r?.matches)?r.matches:[]){const nm=matchChar(m?.name||''),cf=+m?.conf||0;if(!nm||cf<.6)continue;if(withRef.has(nm)&&cf>=SURE)sure.push(nm);else maybe.push(nm)}}}
+ if(!asked)maybe=[...guess];   // 沒能拿參考圖比對：猜的全部請使用者確認
+ it.chars=[...new Set(sure)];setSug(it,maybe)}
+async function reidentify(it){const lim=await S.sample.limits().catch(()=>null);if(!lim?.images)return;await identify(it,lim.images.maxCount,[...new Set([...(it.sug||[]),...it.chars])])}
+// 使用者對「待確認」的回答
+function answerSug(it,yes){const names=it.sug||[];return editItem(it,x=>{if(yes)x.chars=[...new Set([...x.chars,...names])];delete x.sug;x.cok=true})}
+
+/* ---------- AI classification ---------- */
+const Q={list:[],running:0,done:0,total:0};
+function enqueue(it){if(!Q.list.includes(it.id)){Q.list.push(it.id);Q.total++}pump()}
+function pump(){while(!S.paused&&Q.running<2&&Q.list.length){const it=byId(Q.list.shift());if(!it)continue;Q.running++;
+ work(it).catch(e=>console.warn(e)).finally(()=>{Q.running--;Q.done++;if(!Q.list.length&&!Q.running){Q.total=0;Q.done=0;toastIdle()}save();paintCard(it);renderNav();renderTop();if(S.open===it.id)renderDrawer(it);prog();pump()})}prog()}
+let idleT;function toastIdle(){clearTimeout(idleT);idleT=setTimeout(()=>{if(!Q.total)render()},300)}
+function prog(){const p=$('#prog');const n=Q.list.length+Q.running;if(!n&&!S.paused){p.hidden=true;setBadge();return}p.hidden=false;
+ $('#pt').innerHTML=S.paused?`<b>識別已暫停</b> · 剩 ${n} 個`:`<b>識別中</b> ${Math.min(Q.done+1,Q.total)}/${Q.total}`;$('#pp').innerHTML=icon(S.paused?'resume':'pause',14);$('#pp').title=S.paused?'繼續識別':'暫停識別';$('#prog .sp').style.display=S.paused?'none':'';setBadge()}
+function setBadge(){if(!S.desk)return;const n=S.items.filter(i=>i.cat==='inbox').length;S.desk.app.dock.setBadge(n?String(n):'').catch(()=>{})}
+// AI 呼叫失敗時的共同處理。回傳 true 代表已經暫停並把這個素材放回佇列最前面。
+function aiFail(it,e){const code=e?.code;
+ if(['no_key','bad_key','bad_model'].includes(code)){S.aiOff=true;toast(AIMSG[code]+'：到「設定 › AI 識別」改好就會開始。現在先用規則分類','warn');return false}
+ if(['no_credit','offline'].includes(code)){S.paused=true;Q.list.unshift(it.id);toast(AIMSG[code]+'，識別先暫停，好了之後按左下角繼續','warn');return true}
+ if(['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed'].includes(code)){S.aiOff=true;toast('AI 識別沒有開啟，先用規則分類（影片按長度、聲音、文件），圖片會留在「待分類」','warn');return false}
+ if(code==='rate_limited'){S.paused=true;Q.list.unshift(it.id);toast(e.reason==='usage_limit'?'Claude 用量到上限了，識別先暫停，晚點按左下角繼續':'一次送太多了，識別先暫停，稍後按左下角繼續','warn');return true}
+ if(code==='session_expired'){S.paused=true;Q.list.unshift(it.id);toast('Claude 登入過期了，重新登入後按左下角繼續','warn');return true}
+ return false}
+async function work(it){
+ if(S.sample===undefined)S.sample=await S.sampleP.catch(()=>null);
+ if(it.reid){   // 只用參考圖重新比對角色，分類、描述都不動
+  if(S.set.ai&&S.sample&&!S.aiOff&&!confirmed(it)){const st=it.st;it.st='thinking';paintCard(it);
+   try{await reidentify(it)}catch(e){it.st=st;if(aiFail(it,e))return}it.st=st;if(!it.lock)inferProj(it)}
+  delete it.reid;await place(it);return}
+ if((it.kind==='video'||it.kind==='audio'||it.kind==='image')&&it.dur==null&&!it.w)await probe(it).catch(()=>{});
+ if(!it.thumb&&it.kind!=='audio')await makeThumb(it).catch(()=>{});
+ // 空檔、沒下載完、壞掉的圖片或影片：不讓 AI 只憑檔名硬猜分類，留在原位（新匯入的就是「待分類」）並標成「打不開」
+ if(unreadable(it)){it.bad=true;it.st='err';it.err='unreadable';await place(it);return}
+ delete it.bad;
+ if(S.set.ai&&S.sample&&!S.aiOff){it.st='thinking';paintCard(it);
+  try{await classify(it)}catch(e){it.st='err';it.err=e?.code||String(e?.message||e);
+   if(aiFail(it,e)){it.st='new';return}
+   ruleOnly(it)}}
+ else ruleOnly(it);
+ await place(it)}
+function ruleOnly(it){if(it.lock)return;if(it.kind==='video'&&it.dur!=null)it.cat=it.dur<=31?'clip':'final';else if(it.kind==='audio')it.cat='audio';else if(it.kind==='doc')it.cat='doc';if(it.cat!=='inbox'&&!it.proj)it.proj='other';if(it.st!=='err')it.st='rule'}
+function matchChar(n){n=String(n).trim().toLowerCase();if(!n)return null;for(const c of S.set.chars){const names=[c.name,...String(c.aka||'').split(/[、,，\/]/)].map(s=>s.trim().toLowerCase()).filter(Boolean);if(names.includes(n))return c.name}for(const c of S.set.chars)if(n.includes(c.name.toLowerCase())||c.name.toLowerCase().includes(n))return c.name;return null}
+function rosterText(list){return (list||S.set.chars).map(c=>`- ${c.name}${c.aka?`（也叫：${c.aka}）`:''}｜${projOf(c.proj)?.name||'不限'}${c.desc?'｜'+c.desc:''}`).join('\n')}
+function fixesText(){return S.set.fixes.length?S.set.fixes.slice(0,15).map(f=>'- '+f).join('\n'):'（還沒有）'}
+// 專案是使用者自己建的：把名字和一句話說明列給 AI，請它回專案的「名字」（matchProj 也認 id 和資料夾名）
+function projHelp(){const ps=S.set.projs||[];if(!ps.length)return'   （還沒有建立任何專案，proj 一律填「其他」）';
+ return ps.map(p=>`   ${p.name}${p.desc?'：'+p.desc:''}`).join('\n')+'\n   其他：看不出來是哪個專案'}
+function matchProj(v){v=String(v??'').trim();if(!v)return'other';const l=v.toLowerCase();const p=(S.set.projs||[]).find(p=>p.id===v||p.name.toLowerCase()===l||p.dir.toLowerCase()===l);return p?p.id:'other'}
+async function classify(it){
+ let r=null;
+ if(it.kind==='image'||it.kind==='video'){const lim=await S.sample.limits().catch(()=>null);
+  const pr=S.set.precise||!!it.precise;
+  if(lim?.images){const target=await thumbBlob(it);if(target){r=await vision(it,target,pr);
+   if(!pr&&(+r?.conf||0)<0.6){const r2=await vision(it,target,true).catch(()=>null);if(r2)r=r2}
+   applyAI(it,r||{});it.ppl=Math.max(0,Math.min(99,Math.round(+r?.people||0)));
+   // 第二步：是誰。上面那一步只憑文字描述猜角色；這一步拿參考圖來比，沒把握的放進「待確認」
+   if(!confirmed(it)){const guess=it.chars;try{await identify(it,lim.images.maxCount,guess)}catch(e){it.chars=[];setSug(it,guess);if(e?.code)throw e}}
+   if(!it.lock)inferProj(it);
+   it.st='done';it.err=null;delete it.precise;return}}}
+ if(!r)r=await textAsk(it);
+ applyAI(it,r||{});it.st='done';it.err=null;delete it.precise}
+async function vision(it,target,precise){
+ const vid=it.kind==='video';
+ const prompt=`你是 AIGC 真人影視導演的素材管理助理，幫他把素材自動歸檔。
+這張圖是要整理的素材。
+素材檔名：「${baseOf(it.orig||it.name)}」${vid?`。這是影片的其中一幀${it.dur!=null?`，片長 ${it.dur.toFixed(1)} 秒`:''}`:''}
+
+請判斷：
+1. cat 分類（只選一個）：
+${vid?`   clip＝生成出來的原始片段（多半 30 秒內，單一場景）
+   final＝剪好的成片、整集、花絮、vlog（多半比較長）
+   ref＝別人的作品或運鏡、動作參考影片（電影片段、廣告、教學）`:`   char＝人物：角色卡、定妝照、三視圖、換裝卡、以人物為主體的圖
+   scene＝場景：環境、建築、室內外空間，沒有人或人只是點綴
+   ref＝參考：道具、特效（只有特效）、光影/構圖/風格參考、截圖、Logo、其他`}
+2. proj 專案：只能填下面其中一個專案的名字（冒號前面那一段，一字不差）
+${projHelp()}
+3. chars 出現的角色：只能用下面名單裡的名字，照名單上的文字描述判斷；不確定就不要放，寧可空陣列
+${rosterText()}
+4. desc：一句繁體中文，20 字內，寫看得到的：誰、穿什麼、在哪、白天或夜晚
+5. label：簡體中文短標籤，12 字內，要貼進提示詞，例如「女主角 冬装角色卡」「庄园雪地泳池 白天」
+6. tags：3 到 6 個繁體中文短標籤
+7. conf：你對 cat 的把握，0 到 1
+8. people：畫面裡看得清楚臉或身形的人有幾個，沒有人就 0
+
+使用者以前親手改過的分類（照他的習慣）：
+${fixesText()}
+
+只回一個 JSON 物件：{"cat":"","proj":"","chars":[],"desc":"","label":"","tags":[],"conf":0.8,"people":0}`;
+ return await S.sample.json(prompt,{images:[target],modelTier:precise?'default':'quick'})}
+async function textAsk(it){let excerpt='';if(it.kind==='doc'&&TEXT_EXT.includes(extOf(it.name))){try{excerpt=(await F.readFile(pathOf(it),'utf8')).slice(0,1800)}catch(e){}}
+ const what={image:'圖片（看不到畫面，只能看檔名）',video:'影片（看不到畫面，只能看檔名）',audio:'聲音檔',doc:'文件'}[it.kind];
+ const prompt=`你是 AIGC 真人影視導演的素材管理助理。下面是一個${what}，幫它歸檔。
+檔名：「${baseOf(it.orig||it.name)}」${it.dur!=null?`；長度 ${it.dur.toFixed(1)} 秒`:''}${excerpt?`\n內容開頭：\n"""\n${excerpt}\n"""`:''}
+
+專案 proj（只能填下面其中一個專案的名字，冒號前面那一段）：
+${projHelp()}
+角色名單（chars 只能用這些名字，看不出來就空陣列）：
+${rosterText()}
+${it.kind==='audio'?'tags 第一個請用「音色參考」「配樂」「音效」「旁白」其中一個。':''}${it.kind==='video'?'cat 只能是 clip（生成片段）、final（成片）或 ref（參考影片）。':''}${it.kind==='image'?'cat 只能是 char、scene 或 ref。':''}
+使用者以前親手改過的分類：
+${fixesText()}
+
+只回一個 JSON 物件：{"cat":"","proj":"","chars":[],"desc":"一句繁體中文，20 字內","label":"簡體中文短標籤，12 字內","tags":[],"conf":0.5}`;
+ return await S.sample.json(prompt,{modelTier:'quick'})}
+function allowedCats(kind){return kind==='image'?['char','scene','ref']:kind==='video'?['clip','final','ref']:kind==='audio'?['audio']:['doc']}
+function applyAI(it,r){const ok=allowedCats(it.kind);
+ if(!it.lock){let cat=String(r.cat||'');
+  if(it.kind==='video'&&!ok.includes(cat))cat=it.dur!=null&&it.dur>31?'final':'clip';
+  if(!ok.includes(cat))cat=ok.length===1?ok[0]:(it.kind==='image'?'ref':ok[0]);
+  it.cat=cat;it.proj=matchProj(r.proj)}
+ const ch=[...new Set((Array.isArray(r.chars)?r.chars:[]).map(matchChar).filter(Boolean))];
+ if(!confirmed(it))it.chars=ch;
+ it.desc=String(r.desc||'').slice(0,60);it.label=String(r.label||'').slice(0,40);
+ it.tags=(Array.isArray(r.tags)?r.tags:[]).map(t=>String(t).slice(0,16)).filter(Boolean).slice(0,8)}
+function noteFix(it,before){if(!(before.st==='done'||before.st==='rule'))return;const parts=[];
+ if(before.cat!==it.cat)parts.push(`分類 ${CAT[before.cat]?.name}→${CAT[it.cat]?.name}`);
+ if(before.proj!==it.proj)parts.push(`專案 ${projOf(before.proj)?.name||'未定'}→${projOf(it.proj)?.name||'其他'}`);
+ const a=before.chars.join('、')||'無',b=it.chars.join('、')||'無';if(a!==b)parts.push(`角色 ${a}→${b}`);
+ if(parts.length){S.set.fixes.unshift(`「${it.desc||baseOf(it.orig||it.name)}」：${parts.join('，')}`);S.set.fixes=S.set.fixes.slice(0,20);saveSet()}}
+
+/* ---------- AI search ---------- */
+async function aiSearch(q){if(S.demo){toast('安裝成 App 之後可以用一句話找素材','warn');return}
+ if(S.sample===undefined)S.sample=await S.sampleP.catch(()=>null);
+ if(!S.sample||S.aiOff){toast('AI 沒有開啟，先用關鍵字篩選','warn');return}
+ const pool=[...S.items].sort((a,b)=>b.created-a.created).slice(0,1500);
+ const lines=pool.map((it,i)=>`${i}|${CAT[it.cat]?.name}|${projOf(it.proj)?.name||''}|${it.chars.join('、')}|${it.desc||baseOf(it.orig||it.name)}|${it.tags.join('、')}`).join('\n');
+ $('.search').classList.add('ai');$('#qk').textContent='AI 找中…';
+ try{const arr=await S.sample.json(`使用者在自己的素材庫裡找：「${q}」\n下面每行是一個素材：編號|分類|專案|角色|描述|標籤。挑出符合的，最相關的排前面，最多 80 個；沒有就回空陣列。\n只回 JSON 數字陣列，例如 [12,3,40]。\n\n${lines}`,{modelTier:'quick'});
+  const ids=(Array.isArray(arr)?arr:[]).map(n=>pool[+n]?.id).filter(Boolean);S.aiHits=[...new Set(ids)];S.aiQ=q;S.limit=300;render();enterGrid()}
+ catch(e){toast(e?.code==='rate_limited'?'AI 用量暫時到上限，先用關鍵字篩選':'AI 搜尋失敗，先用關鍵字篩選','warn')}
+ finally{$('.search').classList.remove('ai');$('#qk').textContent=$('#q').value.trim()?'Enter 交給 AI':'⌘F'}}
+
+/* ---------- rescan & watch ---------- */
+async function walk(dir,rel,out,depth){if(depth>7)return;const ents=await F.readdir(dir);
+ for(const e of ents){if(e.name.startsWith('.'))continue;if(!rel&&e.name===UPLOAD)continue;const p=J(dir,e.name),r=rel?rel+'/'+e.name:e.name;
+  if(e.isDirectory){try{await walk(p,r,out,depth+1)}catch(x){}}else if(e.isFile&&kindOf(e.name))out.push({p,rel:r})}}
+const busy=()=>Q.running>0||Q.list.length>0||S.importing>0||polling;
+async function rescan(manual){if(S.demo)return;if(busy()){if(manual)toast('等這一批分類跑完再重新整理','warn');return}const found=[];try{await walk(S.root,'',found,0)}catch(e){if(manual)toast('讀不到素材庫資料夾：'+e.message,'err');return}
+ const known=new Set(S.items.map(i=>i.rel)),seen=new Set(found.map(f=>f.rel));let added=0,gone=0;
+ for(const f of found){if(known.has(f.rel))continue;let st;try{st=await F.stat(f.p)}catch(e){continue}
+  const it=newItem(f.p,f.p,st);const seg=f.rel.split('/');
+  if(seg[0]!==INBOX){const p=projs().find(x=>x.dir===seg[0]),c=CATS.find(x=>x.dir===seg[1]);
+   if(p&&c&&seg.length>2&&allowedCats(it.kind).includes(c.id)){it.proj=p.id;it.cat=c.id;it.lock=true;if(c.id==='char'&&seg.length>3){const ch=S.set.chars.find(x=>safe(x.name)===seg[2]);if(ch)it.chars=[ch.name]}}}
+  S.items.push(it);enqueue(it);added++}
+ for(const it of S.items.filter(i=>!seen.has(i.rel))){if(!await F.exists(pathOf(it))){S.items=S.items.filter(x=>x!==it);gone++}}
+ if(added||gone){save();render()}if(manual)toast(added||gone?`重新整理完：新找到 ${added} 個${gone?`，${gone} 個已不在資料夾裡`:''}`:'素材庫和資料夾一致，沒有變動')}
+const W=new Map();let polling=false;
+async function poll(){const w=S.set?.watch;if(!w||S.demo||polling)return;polling=true;try{await pollOnce(w)}finally{polling=false}}
+async function pollOnce(w){let ents;try{ents=await F.readdir(w)}catch(e){return}let n=0;
+ for(const e of ents){if(!e.isFile||e.name.startsWith('.')||/\.(crdownload|download|part|tmp|partial)$/i.test(e.name))continue;const k=kindOf(e.name);if(!k||k==='doc')continue;
+  const p=J(w,e.name);let st;try{st=await F.stat(p)}catch(x){continue}
+  if(S.set.watchSince&&Math.max(st.birthtimeMs||0,st.mtimeMs||0)<S.set.watchSince)continue;
+  const prev=W.get(p);if(prev&&prev.size===st.size&&Date.now()-st.mtimeMs>3000){W.delete(p);try{const it=await importOne({p,st});enqueue(it);n++}catch(x){}}else W.set(p,{size:st.size})}
+ if(n){save();render();toast(`監看資料夾：自動收進 ${n} 個新檔案`)}}
+
+/* ---------- views ---------- */
+const isHome=()=>S.view==='home'&&!S.aiHits;
+function inProj(it){return S.proj==='all'||it.proj===S.proj||(S.proj==='other'&&it.cat!=='inbox'&&!projOf(it.proj))}
+function visible(){let a;
+ if(S.aiHits)a=S.aiHits.map(byId).filter(Boolean);
+ else{a=S.items.filter(inProj);
+  if(S.view!=='recent'&&S.view!=='home')a=a.filter(i=>i.cat===S.view);
+  if(S.view==='char'&&S.char)a=a.filter(i=>S.char==='_ask'?i.sug?.length:S.char==='_none'?!i.chars.length:i.chars.includes(S.char));
+  const k=S.sort;a=[...a].sort(k==='ord'?(x,y)=>ordKey(y)-ordKey(x):(x,y)=>(y[k]||0)-(x[k]||0))}
+ if(S.q&&!S.aiHits){const q=S.q.toLowerCase();a=a.filter(i=>[i.name,i.desc,i.label,...i.tags,...i.chars,CAT[i.cat]?.name,projOf(i.proj)?.name].join(' ').toLowerCase().includes(q))}
+ return a}
+function counts(){const c={recent:0};for(const it of S.items){if(!inProj(it))continue;c.recent++;c[it.cat]=(c[it.cat]||0)+1}return c}
+function setAccent(){const col=S.aiHits?'#e9e2ff':CAT[S.view].c,h=document.documentElement;h.style.setProperty('--acc',col);h.classList.toggle('aur',S.view==='recent'&&!S.aiHits);h.classList.toggle('mono',isHome())}   // 「最近」是多色極光，「總覽」是黑白
+function renderNav(){const c=counts();$('#navlist').innerHTML=CATS.map(x=>`<button class="ni${S.view===x.id&&!S.aiHits?' on':''}" data-v="${x.id}" style="--c:${x.c}" title="${x.name}"><span class="ic">${icon(x.ic,17)}</span><span class="lb">${x.name}</span><span class="n">${c[x.id]||''}</span></button>`).join('');if(isHome())paintHome()}
+function renderTop(){const v=CAT[S.view];
+ if(S.aiHits){$('#tic').innerHTML=icon('spark',22);$('#tt').textContent='AI 找到 '+S.aiHits.length+' 個';$('#ts').innerHTML=`<span>「${esc(S.aiQ)}」</span><button id="clrai">清除</button>`}
+ else{$('#tic').innerHTML=icon(v.ic,22);$('#tt').textContent=v.name;const pid=S.view==='char'&&!S.demo&&S.set?.chars.some(c=>refsOf(c).length)?pendingID().length:0;
+  $('#ts').innerHTML=`<span>${isHome()?S.items.length+' 個素材':visible().length+' 個'} · ${esc(S.sort==='ord'&&!isHome()?'照你排的順序，按住卡片可以拖著排':v.sub)}</span>${pid?`<button id="reid" title="拿你確認過的參考圖，把還沒確認的 ${pid} 個人物素材重新比對一次">用參考圖重認 ${pid} 個</button>`:''}`}
+ if($('#projs .chipin'))return;   // 正在打新專案的名字，先不要重畫這一排
+ const all=S.items.length,pc={};for(const it of S.items)if((S.view==='recent'||it.cat===S.view)&&it.cat!=='inbox'){const k=projOf(it.proj)?it.proj:'other';pc[k]=(pc[k]||0)+1}
+ $('#projs').innerHTML=[{id:'all',name:'全部專案'},...projs()].map(p=>`<button class="pj${S.proj===p.id?' on':''}" data-p="${p.id}" style="--pc:${p.c||'#fff'}"${p.id!=='all'&&p.id!=='other'?' title="右鍵可以改名、換顏色、刪除"':''}>${p.c?'<i></i>':''}${esc(p.name)}${p.id!=='all'&&pc[p.id]?`<span class="c">${pc[p.id]}</span>`:''}</button>`).join('')+`<button class="pj add" data-padd title="新增一個專案">${icon('plus',13)}新專案</button>`;
+ $('#projs').hidden=isHome()||(!all&&!S.demo&&!S.set?.projs?.length)}
+function renderRail(){const r=$('#rail');if(S.view!=='char'||S.aiHits){r.hidden=true;return}r.hidden=false;
+ const items=S.items.filter(i=>i.cat==='char'&&inProj(i));const cnt={};let none=0;for(const it of items){if(!it.chars.length)none++;for(const n of it.chars)cnt[n]=(cnt[n]||0)+1}
+ let chars=S.set.chars.filter(c=>S.proj==='all'||c.proj===S.proj||!c.proj);chars=[...chars.filter(c=>cnt[c.name]||refsOf(c).length),...chars.filter(c=>!(cnt[c.name]||refsOf(c).length))];const ask=items.filter(i=>i.sug?.length).length;   // 有素材的排前面
+ r.innerHTML=`<button class="ch${!S.char?' on':''}" data-ch=""><span class="av">${icon('user',22)}</span><span class="nm">全部<em>${items.length||''}</em></span></button>`+
+  (ask?`<button class="ch ask${S.char==='_ask'?' on':''}" data-ch="_ask" title="AI 猜了是誰但不確定，等你點一下確認"><span class="av">?</span><span class="nm">待確認<em>${ask}</em></span></button>`:'')+
+  chars.map(c=>`<button class="ch${S.char===c.name?' on':''}" data-ch="${esc(c.name)}" data-cid="${c.id}" title="右鍵可以改名、刪除"><span class="av">${esc(c.name.slice(0,1))}</span><span class="nm">${esc(c.name)}<em>${cnt[c.name]||''}</em></span></button>`).join('')+
+  (none?`<button class="ch${S.char==='_none'?' on':''}" data-ch="_none"><span class="av">?</span><span class="nm">未分角色<em>${none}</em></span></button>`:'')+
+  `<button class="ch add" data-chadd title="新增一個角色"><span class="av">${icon('plus',20)}</span><span class="nm">新角色</span></button>`;
+ r.querySelectorAll('[data-cid]').forEach(async b=>{const c=S.set.chars.find(x=>x.id===b.dataset.cid);let it=byId(refsOf(c)[0]);if(!it)it=items.filter(i=>i.chars.includes(c.name)).sort((a,b)=>b.created-a.created)[0];
+  const u=it&&await thumbURL(it);if(u){const av=b.querySelector('.av');av.style.backgroundImage=`url("${u}")`;av.textContent=''}})}
+function cardHTML(it){const c=CAT[it.cat]||CAT.inbox,ti=S.tray.indexOf(it.id),isNew=Date.now()-it.added<864e5;
+ const media=(it.kind==='audio'||it.kind==='doc')?`<div class="ph">${icon(it.kind==='audio'?'wave':'doc',36)}<span>${esc(it.name)}</span></div>`:'<img alt="" draggable="false">';
+ const lab=(S.view==='recent'||S.view==='inbox'||S.aiHits)?c.name:(projOf(it.proj)?.name||'未分專案');
+ const state=it.st==='thinking'?'<span class="tag ai">識別中</span>':it.sug?.length?`<span class="tag ask">待確認：${esc(it.sug.join('、'))}？</span>`:it.bad?'<span class="tag er">打不開</span>':it.st==='err'?'<span class="tag er">識別失敗</span>':'';
+ return `<div class="card${S.sel.has(it.id)?' sel':''}${it.st==='thinking'?' busy':''}" data-id="${it.id}" data-kind="${it.kind}" data-drag="card" draggable="${DRAG.ok?'false':'true'}" style="--c:${c.c}" tabindex="0">${media}<span class="dot"><i></i>${esc(lab)}</span><button class="add${ti>-1?' in':''}" data-add title="${ti>-1?'從上傳托盤拿掉':'加入上傳托盤'}">${ti>-1?ti+1:icon('plus',16)}</button>${isNew?'<span class="new" title="24 小時內匯入"></span>':''}<span class="dgh">${icon('grip',12)}按住拖動</span><div class="meta"><div class="d">${esc(it.desc||it.name)}</div><div class="k">${state}${it.chars.map(n=>`<span class="tag">${esc(n)}</span>`).join('')}${it.dur!=null?`<span class="tag t">${fmtDur(it.dur)}</span>`:''}</div></div></div>`}
+const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){io.unobserve(e.target);loadCardThumb(e.target)}},{root:$('#scroll'),rootMargin:'500px'});
+async function loadCardThumb(el){const it=byId(el.dataset.id);const img=el.querySelector('img');if(!it||!img)return;const u=await thumbURL(it);
+ // 沒有畫面可以放（壞檔，或這個格式預覽不了）：改放圖示和檔名，不留一片空白。還在處理中的先不動，處理完會重畫。
+ const none=()=>{if(it.st==='new'||it.st==='thinking'||!img.isConnected)return;const d=document.createElement('div');d.className='ph'+(it.bad?' bad':'');d.innerHTML=icon(it.bad?'eyeoff':it.kind==='video'?'film':'scene',36)+'<span></span>';d.lastChild.textContent=it.name;img.replaceWith(d)};
+ if(u){img.onload=()=>img.classList.add('ok');img.onerror=none;img.src=u}else none()}
+function renderGrid(){const a=visible(),g=$('#grid');io.disconnect();
+ g.innerHTML=a.slice(0,S.limit).map(cardHTML).join('');
+ g.querySelectorAll('.card').forEach(el=>io.observe(el));
+ const more=a.length>S.limit?`<button class="btn more" id="more">再顯示 ${Math.min(300,a.length-S.limit)} 個（共 ${a.length}）</button>`:'';
+ if(!a.length){const v=S.aiHits?{c:'#e9e2ff',ic:'spark'}:CAT[S.view];
+  const msg=S.aiHits?['AI 沒找到符合的素材','換個說法試試，例如「夜景的安全屋」「女主角的角色卡」。']:S.q?['沒有符合的素材','換個關鍵字，或按 Enter 讓 AI 用意思找。']:
+   S.view==='inbox'?['收件匣是空的','新素材會先到這裡，AI 認完就自動搬到對的分類。']:
+   !S.items.length?['素材庫還是空的','按右上角「匯入」整理一個亂放的資料夾，或在設定裡指定監看資料夾，新下載的素材會自動進來。']:
+   [`這裡還沒有${v.name||''}`,'換個專案看看，或匯入新素材。'];
+  $('#emp').innerHTML=`<div class="empty"><div class="eic">${icon(v.ic,36)}</div><h2>${esc(msg[0])}</h2><p>${esc(msg[1])}</p>${!S.items.length&&!S.demo?`<button class="btn pri" id="emp-imp">${icon('folder',16)}整理一個資料夾</button>`:''}</div>`}
+ else $('#emp').innerHTML=more}
+function render(){setAccent();$('#panel').classList.toggle('home',isHome());renderNav();renderTop();renderRail();
+ if(isHome()){io.disconnect();$('#grid').innerHTML='';$('#emp').innerHTML='';renderHome()}else renderGrid();
+ renderBulk();renderTray();dragRefresh();qState()}
+function paintCard(it){const el=document.querySelector(`.card[data-id="${it.id}"]`);if(!el)return;const t=document.createElement('div');t.innerHTML=cardHTML(it);const n=t.firstChild;if(el.classList.contains('hov'))n.classList.add('hov');el.replaceWith(n);io.observe(n)}
+// 只是換順序：把現有的卡片照新順序重新排進去（縮圖不用重載）。畫面上的卡片和要顯示的對不起來就回 false，改成整個重畫
+function gridReorder(){const g=$('#grid'),a=visible().slice(0,S.limit),map=new Map([...g.querySelectorAll('.card')].map(c=>[c.dataset.id,c]));
+ if(map.size!==a.length||a.some(it=>!map.has(it.id)))return false;a.forEach(it=>g.append(map.get(it.id)));return true}
+// 卡片換位置的動畫：先記下每張原本在哪，換完之後讓它從原位滑到新位置
+function flipGrid(fn){const old=new Map(),ok=!matchMedia('(prefers-reduced-motion:reduce)').matches;
+ if(ok)document.querySelectorAll('#grid .card').forEach(c=>{const r=c.getBoundingClientRect();if(r.bottom>-300&&r.top<innerHeight+300)old.set(c.dataset.id,r)});
+ fn();
+ if(ok)document.querySelectorAll('#grid .card').forEach(c=>{const o=old.get(c.dataset.id);if(!o)return;const r=c.getBoundingClientRect(),dx=o.left-r.left,dy=o.top-r.top;if(Math.abs(dx)<1&&Math.abs(dy)<1)return;
+  c.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:280,easing:'cubic-bezier(.2,.8,.2,1)'})})}
+// 換分類、搜尋、換排序時，前面幾張卡片依序浮上來
+const gridSig=()=>[...$('#grid').children].slice(0,24).map(c=>c.dataset.id).join();
+function enterGrid(){const g=$('#grid');if(isHome())return;g.classList.remove('enter');[...g.querySelectorAll('.card')].slice(0,20).forEach((c,i)=>{c.style.animationDelay=i*12+'ms'});void g.offsetWidth;g.classList.add('enter');
+ clearTimeout(g._et);g._et=setTimeout(()=>{g.classList.remove('enter');g.querySelectorAll('.card').forEach(c=>{c.style.animationDelay=''})},700)}
+// 搜尋框右邊的小提示：沒打字是 ⌘F，打了字變成「Enter 交給 AI」
+function qState(){const s=$('.search'),has=!!$('#q').value.trim();if(s.classList.contains('has')===has)return;s.classList.toggle('has',has);if(s.classList.contains('ai'))return;
+ const k=$('#qk');k.textContent=has?'Enter 交給 AI':'⌘F';k.classList.remove('pop');void k.offsetWidth;k.classList.add('pop')}
+
+/* ---------- 自訂順序 ----------
+   每個素材可以有一個 ord（數字，大的排前面）。沒有 ord 的拿時間當順序（settings.ordBase：第一次動手排的時候，畫面是照哪個時間排的就用哪個），
+   所以沒排過的素材、新進來的素材還是「最新的排最前」。順序整個素材庫共用一份，切到哪個分類、哪個專案看都一致。 */
+const ordKey=it=>it.ord??it[S.set?.ordBase==='added'?'added':'created']??0;
+function setSort(k,quiet){S.sort=['created','added','ord'].includes(k)?k:'created';$('#sort').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.s===S.sort));if(S.set)renderTop();
+ if(!quiet&&S.set&&S.set.sort!==S.sort){S.set.sort=S.sort;saveSet()}}
+// 把 ids 這幾個素材搬到 targetId 的前面（after 是後面）。回傳順序有沒有變。
+function reorder(ids,targetId,after){const set=new Set(ids),all=[...S.items].sort((x,y)=>ordKey(y)-ordKey(x)),mv=ids.map(byId).filter(Boolean),rest=all.filter(i=>!set.has(i.id));
+ let k=rest.findIndex(i=>i.id===targetId);if(k<0||!mv.length)return false;if(after)k++;
+ rest.splice(k,0,...mv);if(rest.every((x,i)=>x===all[i]))return false;   // 放回原位
+ // 只改被搬的那幾個：讓它們的 ord 落在前後兩個鄰居之間。鄰居之間沒有空隙（時間一模一樣）時，把範圍往兩邊擴大，一起重新編
+ let a=k,b=k+mv.length-1;const EPS=.001,hi=()=>a>0?ordKey(rest[a-1]):null,lo=()=>b<rest.length-1?ordKey(rest[b+1]):null;
+ while(hi()!=null&&lo()!=null&&hi()-lo()<(b-a+2)*EPS){if(a>0)a--;if(b<rest.length-1)b++}
+ const H=hi(),L=lo(),n=b-a+1,step=H!=null&&L!=null?(H-L)/(n+1):1,top=H!=null?H-step:L!=null?L+n*step:Date.now();
+ for(let i=a;i<=b;i++)rest[i].ord=top-(i-a)*step;return true}
+
+/* ---------- bulk ---------- */
+function renderBulk(){const b=$('#bulk');if(!S.sel.size){b.hidden=true;return}b.hidden=false;
+ b.innerHTML=`<b>已選 ${S.sel.size} 個</b><select data-b="cat"><option value="">改分類…</option>${REALCATS.map(c=>`<option value="${c.id}">${c.name}</option>`).join('')}</select><select data-b="proj"><option value="">改專案…</option>${projs().map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select><select data-b="ch"><option value="">加上角色…</option>${S.set.chars.map(c=>`<option value="${esc(c.name)}">${esc(c.name)}</option>`).join('')}<option value="_clear">清除角色</option></select><button data-b="tray">加入托盤</button><button data-b="copy" title="把選起來的檔案複製起來，到要用的地方按 ⌘V 貼上">複製檔案</button><button data-b="ai">重新識別</button><button data-b="trash">移到廢紙簍</button><button data-b="none" class="x">取消選取</button>`}
+async function applyEdit(list,kind,val){let skip=0;
+ for(const it of list){const before={...it,chars:[...it.chars]};
+  if(kind==='cat'){if(val!=='inbox'&&!allowedCats(it.kind).includes(val)){skip++;continue}it.cat=val;if(val!=='inbox'&&!it.proj)it.proj='other'}
+  if(kind==='proj')it.proj=val;
+  if(kind==='ch'){it.chars=val==='_clear'?[]:[...new Set([...it.chars,val])];it.cok=true;delete it.sug;inferProj(it)}
+  it.lock=true;syncRefs(it,kind==='ch');noteFix(it,before);await place(it)}
+ return{n:list.length-skip,skip}}
+async function bulkApply(kind,val){const list=[...S.sel].map(byId).filter(Boolean),r=await applyEdit(list,kind,val);
+ save();render();toast(`已更新 ${r.n} 個${r.skip?`，${r.skip} 個類型不符合跳過（例如影片不能放進人物）`:''}`)}
+// 素材還放在「其他」，但上面標的角色都屬於同一個專案：跟著角色歸到那個專案（認出是誰，就知道是哪部片的）
+function inferProj(it){if(it.cat==='inbox'||(it.proj&&it.proj!=='other'&&projOf(it.proj)))return false;
+ const ps=new Set(it.chars.map(n=>S.set.chars.find(c=>c.name===n)?.proj).filter(p=>p&&projOf(p)));if(ps.size!==1)return false;it.proj=[...ps][0];return true}
+
+/* ---------- drawer ---------- */
+function charsFor(it){const mine=S.set.chars.filter(c=>c.proj===it.proj),rest=S.set.chars.filter(c=>c.proj!==it.proj);return[...mine,...rest]}
+function renderDrawer(it){dragOff();const d=$('#drawer');if(!it){d.classList.remove('open');S.open=null;return}const c=CAT[it.cat];d.style.setProperty('--c',c.c);
+ const anchorOf=S.set.chars.find(x=>(x.refs||[]).includes(it.id)),one=it.chars.length===1&&S.set.chars.find(x=>x.name===it.chars[0]),canRef=one&&it.kind==='image'&&it.cat==='char'&&!it.bad;
+ d.innerHTML=`<div class="dh"><span class="pill"><i></i>${esc(c.name)}</span>${it.st==='thinking'?'<span class="pill" style="--c:var(--acc)">AI 識別中</span>':''}<button class="ib" data-d="close" title="關閉（Esc）">${icon('x',18)}</button></div>
+ <div class="pv" id="pv" data-drag="pv"><div class="sp"></div></div>
+ <div class="db">
+  <div class="fnr"><div class="fn">${esc(it.name)}</div><span class="ddrag" data-drag="item" title="按住拖進剪輯軟體、Finder 或網頁">${icon('grip',14)}拖出</span></div>
+  ${it.bad?`<div class="badn">${icon('eyeoff',16)}<span>這個檔案打不開，可能沒下載完或已經損壞，所以沒有交給 AI 分類。重新下載後再匯入一次，或直接移到廢紙簍。</span></div>`:''}
+  ${it.sug?.length?`<div class="askn"><span>AI 覺得這是 <b>${esc(it.sug.join('、'))}</b>，但不太確定。你確認之後，它會記住這張圖，下次認得更準。</span><div><button class="btn sm pri" data-d="sugok">${icon('star',14)}對，是${it.sug.length>1?'他們':esc(it.sug[0])}</button><button class="btn sm" data-d="sugno">不是</button></div></div>`:''}
+  <label class="fl">描述<textarea id="f-desc" rows="2" placeholder="AI 會自動寫，也可以自己改">${esc(it.desc)}</textarea></label>
+  <label class="fl">提示詞標籤（簡體，托盤複製時用）<input id="f-label" value="${esc(it.label)}" placeholder="例如：女主角 冬装角色卡"></label>
+  <div class="fl">分類<div class="chips">${['inbox',...allowedCats(it.kind)].map(id=>`<button class="chip${it.cat===id?' on':''}" data-cat="${id}" style="--c:${CAT[id].c}">${CAT[id].name}</button>`).join('')}</div></div>
+  <div class="fl"><span>專案<span class="hint">右鍵可以改名、換顏色、刪除</span></span><div class="chips">${projs().map(p=>`<button class="chip${it.proj===p.id?' on':''}" data-proj="${p.id}" style="--c:${p.c}">${esc(p.name)}</button>`).join('')}<button class="chip add" data-d="addproj" title="新增一個專案，並把這個素材放進去">${icon('plus',12)}新專案</button></div></div>
+  <div class="fl"><span>角色${S.set.chars.length?'<span class="hint">右鍵可以改名、刪除</span>':''}</span><div class="chips">${charsFor(it).map(ch=>`<button class="chip${it.chars.includes(ch.name)?' on':''}" data-ch="${esc(ch.name)}" style="--c:${CAT.char.c}">${esc(ch.name)}</button>`).join('')}<button class="chip add" data-d="addch" title="新增一個角色，並標在這個素材上">${icon('plus',12)}新角色</button></div></div>
+  <label class="fl">標籤（用頓號分開）<input id="f-tags" value="${esc(it.tags.join('、'))}"></label>
+  <dl class="info"><dt>大小</dt><dd>${fmtSize(it.size)}${it.w?` · ${it.w}×${it.h}`:''}${it.dur!=null?` · ${fmtDur(it.dur)}`:''}</dd><dt>建立</dt><dd>${fmtTime(it.created)}</dd><dt>匯入</dt><dd>${fmtTime(it.added)}</dd><dt>位置</dt><dd>${esc(it.rel)}</dd>${it.orig&&it.orig.includes('/')?`<dt>原本在</dt><dd>${esc(it.orig.replace(S.home,'~'))}</dd>`:''}</dl>
+  <div class="acts">
+   <button class="btn pri wide" data-d="tray">${icon('up',16)}${S.tray.includes(it.id)?'從上傳托盤拿掉':'加入上傳托盤'}</button>
+   ${anchorOf?`<div class="refn wide">${icon('star',15)}<span>這張是「${esc(anchorOf.name)}」的參考圖（共 ${refsOf(anchorOf).length} 張），AI 會拿它來認人。</span>${refsOf(anchorOf)[0]!==it.id?'<button class="btn sm" data-d="anchor">設為主要</button>':''}<button class="btn sm" data-d="unref">不當參考</button></div>`:canRef?`<button class="btn wide" data-d="anchor">${icon('star',16)}設為「${esc(it.chars[0])}」的參考圖</button>`:''}
+   <button class="btn" data-d="copy" title="複製這個檔案，到要用的地方按 ⌘V 貼上">${icon('copy',16)}複製檔案</button>
+   <button class="btn" data-d="finder">${icon('eye',16)}在 Finder 中顯示</button>
+   <button class="btn" data-d="open">${icon('open',16)}用預設 App 打開</button>
+   <button class="btn" data-d="ai">${icon('redo',16)}重新識別（精準）</button>
+   <button class="btn wide" data-d="trash">${icon('trash',16)}移到廢紙簍</button>
+  </div>
+ </div>`;
+ d.classList.add('open');loadPreview(it)}
+async function loadPreview(it){const pv=$('#pv');const id=it.id;const set=html=>{if(S.open===id)pv.innerHTML=html};
+ try{if(it.bad){set(`<div class="big">${icon('eyeoff',40)}<span>打不開這個檔案</span></div>`);return}
+  if(it.kind==='image'){const u=S.demo?demoArt(it):(it.size<45e6&&['png','jpg','jpeg','webp','gif','bmp','avif'].includes(extOf(it.name))?await fileURL(it):await thumbURL(it));
+   if(S.open!==id)return;if(!u){set(`<div class="big">${icon('scene',40)}<span>預覽不了這個格式</span></div>`);return}const img=new Image();img.src=u;img.alt='';pv.replaceChildren(img)}
+  else if(it.kind==='video'){let shown=false;if(!S.demo&&it.size<450e6){try{const u=await fileURL(it);if(S.open!==id)return;const v=document.createElement('video');Object.assign(v,{src:u,controls:true,autoplay:true,muted:true,loop:true,playsInline:true});pv.replaceChildren(v);shown=true}catch(x){}}
+   if(!shown){const u=await thumbURL(it);if(S.open!==id)return;pv.innerHTML=u?`<img alt="">`:`<div class="big">${icon('film',40)}</div>`;if(u)pv.firstChild.src=u;if(!S.demo)pv.insertAdjacentHTML('beforeend',`<div style="position:absolute;bottom:12px"><button class="btn sm" data-d="open">${icon('play',15)}檔案很大，用 QuickTime 播放</button></div>`)}}
+  else if(it.kind==='audio'){if(S.demo){set(`<div class="big">${icon('wave',44)}<span>示意聲音</span></div>`);return}const u=await fileURL(it);if(S.open!==id)return;pv.innerHTML=`<div class="big">${icon('wave',44)}</div>`;const a=document.createElement('audio');a.controls=true;a.src=u;pv.append(a);pv.style.display='flex';pv.style.flexDirection='column';pv.style.paddingBottom='16px'}
+  else{if(!S.demo&&TEXT_EXT.includes(extOf(it.name))){const t=await F.readFile(pathOf(it),'utf8');if(S.open!==id)return;const pre=document.createElement('pre');pre.textContent=t.slice(0,6000);pv.replaceChildren(pre)}
+   else{const u=await thumbURL(it);if(S.open!==id)return;if(u){const img=new Image();img.src=u;pv.replaceChildren(img)}else set(`<div class="big">${icon('doc',44)}<span>用預設 App 打開來看</span></div>`)}}}
+ catch(e){set(`<div class="big">${icon('x',30)}<span>${esc('讀不到檔案：'+(e.message||e))}</span></div>`)}}
+async function editItem(it,fn){const before={...it,chars:[...it.chars]};fn(it);it.lock=true;const hard=before.chars.join('\u0001')!==it.chars.join('\u0001');if(hard){it.cok=true;delete it.sug;if(before.proj===it.proj&&before.cat===it.cat&&inferProj(it))toast(`這個素材原本在「其他」，已經跟著角色放進專案「${projOf(it.proj).name}」`)}syncRefs(it,hard);if(it.st==='new'||it.st==='err')it.st='manual';noteFix(it,before);await place(it);save();paintCard(it);renderNav();renderTop();renderRail();if(S.open===it.id)renderDrawer(it)}
+
+/* ---------- tray ---------- */
+// 兩個平台的素材編號寫法不一樣，托盤可以切換（存在 settings.trayFmt）：
+//   at：@图片1、@视频1、@音频1（每種類型各自從 1 數）
+//   br：[图1]、[视频1]…；方括號裡也可以是自己取的名字，例如 [主角vocal]（存在 item.ref，有名字的不佔編號）
+const TFMT={
+ at:{chip:'@图片1',tip:'@ 開頭的編號：@图片1、@视频1、@音频1',wrap:s=>'@'+s,nm:{image:'图片',video:'视频',audio:'音频',doc:'文件'}},
+ br:{chip:'[图1]',tip:'方括號的編號：[图1]、[视频1]。點縮圖上的編號可以改成自己的名字，例如 [主角vocal]',wrap:s=>'['+s+']',nm:{image:'图',video:'视频',audio:'音频',doc:'文件'},named:true},
+};
+const tfmtId=()=>TFMT[S.set?.trayFmt]?S.set.trayFmt:'at';
+function trayTags(){const f=TFMT[tfmtId()],n={image:0,video:0,audio:0,doc:0};
+ return S.tray.map(id=>{const it=byId(id),k=it?.kind||'image';if(f.named&&it?.ref)return{bare:it.ref,tag:f.wrap(it.ref)};n[k]++;const bare=f.nm[k]+n[k];return{bare,tag:f.wrap(bare)}})}
+const RN_TIP='點一下，改成自己的名字';
+function renderTray(){const t=$('#tray');S.tray=S.tray.filter(byId);if(!S.tray.length){t.classList.remove('show');return}const tags=trayTags(),fid=tfmtId(),f=TFMT[fid];
+ t.innerHTML=`<div class="tl"><div class="th"><b>上傳托盤</b><span>${S.tray.length} 個</span></div><div class="tf" data-f="${fid}" role="group" aria-label="編號格式"><i></i>${Object.entries(TFMT).map(([k,x])=>`<button data-tf="${k}" aria-pressed="${k===fid}" title="${esc(x.tip)}">${esc(x.chip)}</button>`).join('')}</div></div><div class="ts" title="拖動可以排順序">${S.tray.map((id,i)=>`<div class="ti" draggable="true" data-ti="${i}" title="${esc(byId(id)?.desc||byId(id)?.name)}"><span class="tim" data-th="${id}"></span><b class="tn"${f.named?` data-rn="${id}" title="${RN_TIP}"`:''}>${esc(tags[i].tag)}</b><button class="tx" data-rm="${id}" title="拿掉">${icon('x',11)}</button></div>`).join('')}</div><div class="tdrag" data-drag="tray" title="按住把托盤裡的檔案照順序一起拖進剪輯軟體或資料夾">${icon('grip',16)}<span>全部拖出</span></div><div class="ta"><button class="btn sm" data-t="copy" title="複製「編號：標籤」的清單，貼進提示詞">${icon('copy',15)}複製編號</button><button class="btn sm" data-t="files" title="把托盤裡的檔案照順序複製起來，到上傳的地方按 ⌘V 貼上">${icon('doc',15)}複製檔案</button><button class="btn sm pri" data-t="prep" title="按順序複製到「_上傳順序」資料夾並打開">${icon('up',15)}準備上傳</button><button class="btn sm" data-t="clear">清空</button></div>`;
+ t.classList.add('show');t.querySelectorAll('[data-th]').forEach(async el=>{const it=byId(el.dataset.th);const u=await thumbURL(it);if(u)el.style.backgroundImage=`url("${u}")`;else{el.innerHTML=icon(it?.kind==='audio'?'wave':'doc',18);el.style.cssText='display:grid;place-items:center;color:'+(CAT[it?.cat]?.c||'#fff')}})}
+function trayToggle(id){const i=S.tray.indexOf(id);if(i>-1)S.tray.splice(i,1);else S.tray.push(id);renderTray();dragRefresh();const it=byId(id);if(it)paintCard(it);S.tray.forEach(x=>{const y=byId(x);if(y)paintCard(y)});if(S.open===id)renderDrawer(it)}
+// 切換編號格式：不整個重畫，讓切換鈕滑過去、每個編號依序彈一下
+function setTrayFmt(id){if(!TFMT[id]||id===tfmtId())return;S.set.trayFmt=id;saveSet();const t=$('#tray'),tf=t.querySelector('.tf');
+ if(!tf||t.querySelector('.tni')){renderTray();return}
+ tf.dataset.f=id;tf.querySelectorAll('[data-tf]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tf===id));
+ const tags=trayTags(),named=!!TFMT[id].named;
+ t.querySelectorAll('.ti').forEach((el,i)=>{const b=el.querySelector('.tn');if(!b||!tags[i])return;b.textContent=tags[i].tag;
+  if(named){b.dataset.rn=S.tray[i];b.title=RN_TIP}else{delete b.dataset.rn;b.removeAttribute('title')}
+  b.classList.remove('pop');void b.offsetWidth;b.style.animationDelay=Math.min(i,10)*40+'ms';b.classList.add('pop')})}
+// 方括號格式：把編號改成自己取的名字。聲音素材如果只有一個角色，先幫忙填「角色名vocal」當建議，沒動它就不算數。
+function trayRename(b){const it=byId(b.dataset.rn);if(!it||!TFMT[tfmtId()].named)return;const ti=b.closest('.ti');ti.draggable=false;
+ const inp=document.createElement('input');inp.className='tni';inp.maxLength=40;inp.spellcheck=false;inp.placeholder='自己取名，留空就用編號';inp.setAttribute('aria-label','自訂名稱');
+ inp.value=it.ref||(it.kind==='audio'&&it.chars.length===1?it.chars[0].replace(/\s+/g,'')+'vocal':'');
+ let done=false,touched=false;
+ const end=ok=>{if(done)return;done=true;if(ok){const v=inp.value.replace(/[\[\]@\r\n]/g,'').trim().slice(0,40);if(v!==(it.ref||'')){if(v)it.ref=v;else delete it.ref;save()}}renderTray()};
+ inp.oninput=()=>{touched=true};inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'&&!e.isComposing)end(true);else if(e.key==='Escape')end(false)};inp.onblur=()=>end(touched);
+ b.replaceWith(inp);inp.focus();inp.select()}
+async function trayCopy(){const tags=trayTags();const text=S.tray.map((id,i)=>{const it=byId(id);return`${tags[i].tag}：${it.label||it.desc||it.name}`}).join('\n');
+ try{await navigator.clipboard.writeText(text);toast(`已複製 ${TFMT[tfmtId()].chip} 格式的編號清單，貼進提示詞就好`)}catch(e){toast('複製不了，剪貼簿被擋住了','err')}}
+async function trayPrep(){if(S.demo){toast('安裝成 App 之後才能準備上傳資料夾','warn');return}const dir=J(S.root,UPLOAD);
+ try{await F.mkdir(dir,{recursive:true});for(const e of await F.readdir(dir))if(e.isFile&&/^\d{2}_/.test(e.name))await F.rm(J(dir,e.name));
+  const tags=trayTags();for(const [i,id] of S.tray.entries()){const it=byId(id);await F.copyFile(pathOf(it),J(dir,`${pad(i+1)}_${safe(tags[i].bare)}_${it.name}`))}
+  await S.desk.shell.openPath(dir).catch(()=>{});await trayCopy();toast('已按順序放進「_上傳順序」資料夾：上傳時全選這個資料夾裡的檔案，順序就對了')}
+ catch(e){toast('準備上傳失敗：'+e.message,'err')}}
+
+/* ---------- modals ---------- */
+function closeModal(){const m=$('#modal');m.hidden=true;m.innerHTML='';m.onclick=null}
+function confirmBox(title,text,ok,danger,no){return new Promise(res=>{const m=$('#modal');m.innerHTML=`<div class="mc"><h3>${esc(title)}</h3><p>${esc(text)}</p><div class="ma"><button class="btn" data-m="no">${esc(no||'取消')}</button><button class="btn ${danger?'danger':'pri'}" data-m="ok">${esc(ok)}</button></div></div>`;m.hidden=false;
+ m.onclick=e=>{const b=e.target.closest('[data-m]');if(e.target===m||b){closeModal();res(!!b&&b.dataset.m==='ok')}};m.querySelector('[data-m="ok"]').focus()})}
+function pickFolder(title,okLabel,start){return new Promise(res=>{let cur=start||S.home;const m=$('#modal');m.hidden=false;
+ const quick=[['下載','Downloads'],['桌面','Desktop'],['文件','Documents'],['影片','Movies'],['圖片','Pictures']];
+ const draw=async()=>{let ents=[],err='';try{ents=(await F.readdir(cur)).filter(e=>e.isDirectory&&!e.name.startsWith('.')).sort((a,b)=>a.name.localeCompare(b.name,'zh-Hant'))}catch(e){err=e.message}
+  const segs=cur.split('/').filter(Boolean);let acc='';const crumbs=segs.map(s=>{acc+='/'+s;return`<button data-go="${esc(acc)}">${esc(acc===S.home?'家目錄':s)}</button>`}).filter((_,i)=>('/'+segs.slice(0,i+1).join('/')).length>=S.home.length||!cur.startsWith(S.home)).join('<span>›</span>');
+  const errMsg=/EPERM|EACCES|not permitted/i.test(err)?'macOS 沒讓 Claude 讀這個資料夾。到「系統設定 › 隱私權與安全性 › 檔案與資料夾」允許 Claude，再回來試。':err;
+  m.innerHTML=`<div class="mc"><h3>${esc(title)}</h3><div class="qk">${quick.map(([n,d])=>`<button class="pj" data-go="${esc(J(S.home,d))}">${n}</button>`).join('')}</div><div class="crumb">${crumbs}</div><div class="flist">${err?`<p class="warn" style="padding:10px">${esc(errMsg)}</p>`:ents.map(e=>`<button class="fi" data-go="${esc(J(cur,e.name))}">${icon('folder',18)}<span>${esc(e.name)}</span></button>`).join('')||'<p class="mute" style="padding:10px">沒有子資料夾</p>'}</div><div class="ma"><span class="cur">${esc(cur.replace(S.home,'~'))}</span><button class="btn" data-m="no">取消</button><button class="btn pri" data-m="ok">${esc(okLabel)}</button></div></div>`};
+ m.onclick=e=>{const g=e.target.closest('[data-go]');if(g){cur=g.dataset.go;draw();return}const b=e.target.closest('[data-m]');if(e.target===m||b){closeModal();res(b&&b.dataset.m==='ok'?cur:null)}};draw()})}
+// Mac 版：AI 服務（Claude 預設，或 OpenAI 相容的服務）。金鑰由外殼存在 macOS 鑰匙圈，頁面拿不到金鑰本身
+const AIMSG={no_key:'還沒填 AI 金鑰',bad_key:'AI 金鑰不對或已經失效',bad_model:'模型名稱或服務網址不對',rate_limited:'AI 服務忙線或用量到上限',no_credit:'AI 帳戶的餘額不夠了，先到服務商網站儲值',offline:'連不上網路',refused:'AI 不肯看這個素材',bad_json:'AI 回的格式不對'};
+const CL_MODELS=[['claude-opus-5-5','Claude Opus 5.5（最準，預設）'],['claude-sonnet-5-5','Claude Sonnet 5.5（比較省）'],['claude-haiku-5-5','Claude Haiku 5.5（最省）']];
+async function fillAI(m){const w=m.querySelector('#aiw');if(!w||!window.claude?.ai)return;const c=await window.claude.ai.get().catch(()=>null);if(!c){w.innerHTML='';return}
+ const p=c.provider==='openai'?'openai':'claude',has=!!c.hasKey?.[p],ms=CL_MODELS.some(x=>x[0]===c.model)?CL_MODELS:[...CL_MODELS,[c.model,c.model]];
+ w.innerHTML=`<div class="aig"><label><span>AI 服務</span><select data-ai="provider"><option value="claude" ${p==='claude'?'selected':''}>Claude（Anthropic）</option><option value="openai" ${p==='openai'?'selected':''}>其他 AI（OpenAI 相容介面）</option></select></label>
+ <label><span>模型</span>${p==='claude'?`<select data-ai="model">${ms.map(([id,n])=>`<option value="${esc(id)}" ${c.model===id?'selected':''}>${esc(n)}</option>`).join('')}</select>`:`<input data-ai="model" value="${esc(c.model)}" placeholder="服務商文件寫的模型名稱（要能看圖）" maxlength="80">`}</label>
+ ${p==='openai'?`<label><span>服務網址</span><input data-ai="base" value="${esc(c.base)}" placeholder="https://api.openai.com/v1" maxlength="200"></label>`:''}
+ <label><span>API 金鑰</span><input data-ai="key" type="password" autocomplete="off" spellcheck="false" placeholder="${has?'已經存在鑰匙圈裡（要換才填）':'貼上你的金鑰'}"></label>
+ <div class="row"><button class="btn sm pri" data-s="aisave">儲存並測試</button>${has?'<button class="btn sm" data-s="aiclr">刪除金鑰</button>':''}<span id="aist" class="mute">${has?'✓ 金鑰在鑰匙圈裡':p==='claude'?'Claude 的金鑰到 console.anthropic.com 申請：按用量付費，跟 Claude 訂閱分開算':'金鑰和模型名稱看你用的服務商說明'}</span></div></div>`}
+function openSettings(){if(S.demo){toast('安裝成 App 之後才能設定','warn');return}const m=$('#modal');m.hidden=false;
+ const draw=()=>{const s=S.set;m.innerHTML=`<div class="mc wide"><h3>設定</h3><div class="sscroll">
+ <div class="sec"><h4>素材庫位置</h4><div class="row"><span class="path">${esc(S.root.replace(S.home,'~'))}</span><button class="btn sm" data-s="rootopen">${icon('eye',15)}打開</button><button class="btn sm" data-s="rescan">${icon('redo',15)}重新整理</button></div></div>
+ <div class="sec"><h4>監看資料夾（新的圖片、影片、聲音一出現就自動搬進來並分類）</h4><div class="row"><span class="path">${s.watch?esc(s.watch.replace(S.home,'~')):'還沒設定'}</span><button class="btn sm pri" data-s="watch">${icon('folder',15)}${s.watch?'換一個':'選資料夾'}</button>${s.watch?`<button class="btn sm" data-s="unwatch">停止監看</button>`:''}</div></div>
+ <div class="sec"><h4>AI 識別</h4><div style="display:grid;gap:8px"><label class="tg"><input type="checkbox" data-k="ai" ${s.ai?'checked':''}><span>匯入後自動識別<small>判斷人物、場景、參考，認出角色，寫描述和提示詞標籤。${window.claude?.mac?'會用到你下面填的 AI 金鑰的用量':'會用到你的 Claude 用量'}</small></span></label><label class="tg"><input type="checkbox" data-k="precise" ${s.precise?'checked':''}><span>精準模式<small>每個都用較強的模型看，比較慢；關掉時只有沒把握的才會再看一次</small></span></label></div>${window.claude?.mac?'<div class="aiw" id="aiw"></div>':''}</div>
+ <div class="sec"><h4>專案（AI 照名字和說明把素材分進去。刪除專案不會刪檔案，素材會移到「其他」）</h4><div style="display:grid;gap:6px">${s.projs.length?`<div class="prow chead"><span></span><span>名字</span><span>一句話說明（AI 分專案時會參考）</span><span></span></div>`:'<p class="mute" style="margin:0;font-size:13px">還沒有專案。建一個，或用「匯入名單」把別人給你的名單檔讀進來。</p>'}${s.projs.map(p=>`<div class="prow" data-pid="${p.id}"><button class="pc" data-s="pcol" style="--c:${p.c}" title="換顏色"></button><input data-p="name" value="${esc(p.name)}" maxlength="30" aria-label="專案名字"><input data-p="desc" value="${esc(p.desc||'')}" maxlength="120" placeholder="例如：賽博龐克動作片，雨夜的城市" aria-label="專案說明"><button class="ib" data-s="delp" title="刪除這個專案">${icon('x',15)}</button></div>`).join('')}</div><div class="row" style="margin-top:8px"><button class="btn sm" data-s="addp">${icon('plus',15)}新增專案</button><button class="btn sm" data-s="imp" title="選一個名單檔（.json），把裡面的專案和角色加進來；也可以直接把名單檔拖進視窗">${icon('up',15)}匯入名單</button>${s.projs.length||s.chars.length?`<button class="btn sm" data-s="exp" title="把專案和角色存成一個檔，可以備份或傳給別人">${icon('open',15)}匯出名單</button>`:''}</div></div>
+ <div class="sec"><h4>角色名單（你標對或確認過的人物圖會自動變成參考圖，AI 拿來認人）</h4><div style="display:grid;gap:6px"><div class="crow chead"><span></span><span>名字</span><span>專案</span><span class="ak">別名</span><span class="ds">外觀特徵</span><span></span></div>${s.chars.map(c=>`<div class="crow" data-cid="${c.id}"><span class="av" data-av="${c.anchor||''}">${esc(c.name.slice(0,1))}</span><input data-c="name" value="${esc(c.name)}"><select data-c="proj"><option value="">不限</option>${s.projs.map(p=>`<option value="${p.id}" ${c.proj===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select><input class="ak" data-c="aka" value="${esc(c.aka)}" placeholder="用頓號分開"><input class="ds" data-c="desc" value="${esc(c.desc)}" placeholder="例如：挑染長髮"><button class="ib" data-s="delc" title="刪除這個角色">${icon('x',15)}</button></div>`).join('')}</div><div class="row" style="margin-top:8px"><button class="btn sm" data-s="addc">${icon('plus',15)}新增角色</button></div></div>
+ <div class="sec"><h4>AI 學到的習慣</h4><div class="row"><span class="mute" style="font-size:13px;flex:1">記住了你親手改過的 ${s.fixes.length} 次分類，之後照這些習慣判斷。</span>${s.fixes.length?`<button class="btn sm" data-s="clrfix">清除</button>`:''}</div></div>
+ </div><div class="ma"><button class="btn pri" data-m="ok">完成</button></div></div>`;
+  fillAI(m);
+  m.querySelectorAll('[data-av]').forEach(async el=>{const it=byId(el.dataset.av);const u=it&&await thumbURL(it);if(u){el.style.backgroundImage=`url("${u}")`;el.textContent=''}})};
+ const reopen=()=>{m.hidden=false;draw();m.onclick=onClick;m.onchange=onChange;S.redrawSet=draw};
+ const onClick=async e=>{const b=e.target.closest('[data-s],[data-m]');if(e.target===m||b?.dataset.m){closeModal();m.onchange=null;S.redrawSet=null;render();return}if(!b)return;const k=b.dataset.s;
+  if(k==='rootopen')S.desk.shell.openPath(S.root).catch(()=>{});
+  if(k==='rescan'){await rescan(true)}
+  if(k==='watch'){const d=await pickFolder('選一個要監看的資料夾','監看這裡',S.set.watch||J(S.home,'Downloads'));
+   if(d){if(d===S.root||d.startsWith(S.root+'/')||S.root.startsWith(d+'/')){toast('不能監看素材庫自己，或包含素材庫的資料夾','warn')}else{let n=0;try{for(const e of await F.readdir(d)){const kk=e.isFile&&!e.name.startsWith('.')&&kindOf(e.name);if(kk&&kk!=='doc')n++}}catch(x){}
+    let since=Date.now();if(n){const all=await confirmBox(`「${baseOf(d)}」裡已經有 ${n} 個圖片、影片或聲音`,'要連現有的一起搬進來，還是只收之後新出現的？','現有的也一起搬',false,'只收之後的新檔');if(all)since=0}
+    S.set.watch=d;S.set.watchSince=since;saveSet();toast(`開始監看「${baseOf(d)}」`)}}reopen()}
+  if(k==='unwatch'){S.set.watch='';saveSet();draw()}
+  if(k==='addc'){let n='新角色',i=2;while(charErr(n))n='新角色 '+i++;const c=addChar(n,S.proj);draw();const inp=m.querySelector(`[data-cid="${c.id}"] [data-c="name"]`);inp?.scrollIntoView({block:'nearest'});inp?.focus();inp?.select()}
+  if(k==='delc'){const c=S.set.chars.find(x=>x.id===b.closest('[data-cid]').dataset.cid);if(c)await deleteChar(c);reopen()}
+  if(k==='addp'){let n='新專案',i=2;while(validName(n,S.set.projs))n='新專案 '+i++;const p=addProj(n);draw();const inp=m.querySelector(`[data-pid="${p.id}"] [data-p="name"]`);inp?.focus();inp?.select()}
+  if(k==='delp'){const p=projOf(b.closest('[data-pid]').dataset.pid);if(p)await deleteProj(p);reopen()}
+  if(k==='pcol'){const p=projOf(b.closest('[data-pid]').dataset.pid),r=b.getBoundingClientRect();if(p)menu(r.left,r.bottom+6,[{sw:PAL,cur:p.c,pick:c=>{p.c=c;saveSet();draw()}}])}
+  if(k==='imp')$('#rpick').click();
+  if(k==='exp')exportRoster();
+  if(k==='clrfix'){S.set.fixes=[];saveSet();draw()}
+  if(k==='aisave'){const v=x=>m.querySelector(`[data-ai="${x}"]`)?.value,st=m.querySelector('#aist');
+   await window.claude.ai.set({provider:v('provider'),model:v('model'),base:v('base'),key:v('key')||''}).catch(()=>{});
+   st.textContent='測試中…';st.className='mute';
+   const r=await window.claude.ai.test().then(()=>null,x=>x?.code||'ai_error');
+   if(r){await fillAI(m);const s2=m.querySelector('#aist');if(s2){s2.textContent='✕ '+(AIMSG[r]||'連不上 AI（'+r+'）');s2.className='bad'}return}
+   S.aiOff=false;S.paused=false;await fillAI(m);const s2=m.querySelector('#aist');if(s2){s2.textContent='✓ 連得上，AI 可以用了';s2.className='good'}
+   const pend=S.items.filter(i=>i.cat==='inbox'&&!i.bad&&!i.lock&&(i.kind==='image'||i.kind==='video')&&i.st!=='new'&&i.st!=='thinking');
+   if(pend.length){const go=await confirmBox(`待分類裡有 ${pend.length} 個還沒讓 AI 看過`,'要現在交給 AI 識別嗎？會用到你的 AI 金鑰的用量。','現在識別',false,'先不要');if(go)reclassify(pend);reopen()}
+   pump()}
+  if(k==='aiclr'){await window.claude.ai.set({provider:m.querySelector('[data-ai="provider"]')?.value,clearKey:true}).catch(()=>{});fillAI(m)}};
+ const onChange=async e=>{const t=e.target;if(t.dataset.ai==='provider'){await window.claude.ai.set({provider:t.value}).catch(()=>{});fillAI(m);return}if(t.dataset.ai)return;if(t.dataset.k){S.set[t.dataset.k]=t.checked;saveSet();if(t.dataset.k==='ai'&&t.checked)S.aiOff=false;return}
+  const prow=t.closest('[data-pid]');if(prow&&t.dataset.p){const p=projOf(prow.dataset.pid);if(!p)return;
+   if(t.dataset.p==='desc'){p.desc=t.value.trim().slice(0,120);saveSet()}else if(!(await renameProj(p,t.value.trim())))t.value=p.name;else if(m.hidden)render();return}
+  const row=t.closest('[data-cid]');if(row&&t.dataset.c){const c=S.set.chars.find(x=>x.id===row.dataset.cid);if(!c)return;
+   if(t.dataset.c==='name'){if(!(await renameChar(c,t.value.trim())))t.value=c.name;else if(m.hidden)render()}else{c[t.dataset.c]=t.value.trim();saveSet()}}};
+ reopen()}
+
+/* ---------- in-page menu, prompt, inline add ---------- */
+// 頁面自己畫的小選單（⋯ 和右鍵用）：預覽模式也能用，還能放顏色圓點。
+// items 的每一項：{label,ic,run,danger} ｜ '-'（分隔線）｜ {sw:[顏色…],cur,pick}（一排顏色圓點）
+function closeMenu(){$('#cm')?.remove();document.removeEventListener('pointerdown',offMenu,true)}
+function offMenu(e){if(!e.target.closest?.('#cm'))closeMenu()}
+function menu(x,y,items){closeMenu();dragOff();const m=document.createElement('div');m.id='cm';m.setAttribute('role','menu');
+ m.innerHTML=items.map((it,i)=>it==='-'?'<hr>':it.sw?`<div class="sw">${it.sw.map(c=>`<button data-i="${i}" data-c="${c}" style="--c:${c}"${c===it.cur?' class="on"':''} aria-label="顏色 ${c}"></button>`).join('')}</div>`:`<button role="menuitem" data-i="${i}"${it.danger?' class="dg"':''}>${it.ic?icon(it.ic,15):''}<span>${esc(it.label)}</span></button>`).join('');
+ document.body.append(m);m.style.left=Math.max(8,Math.min(x,innerWidth-m.offsetWidth-8))+'px';m.style.top=Math.max(8,Math.min(y,innerHeight-m.offsetHeight-8))+'px';
+ m.onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const it=items[+b.dataset.i];closeMenu();Promise.resolve().then(()=>it.sw?it.pick(b.dataset.c):it.run()).catch(x=>toast(String(x?.message||x),'err'))};
+ m.oncontextmenu=e=>e.preventDefault();
+ setTimeout(()=>document.addEventListener('pointerdown',offMenu,true),0)}
+// 問一個名字的小對話框。check(v) 回傳錯誤訊息（空字串代表可以）。按取消或 Esc 回傳 null。
+function promptBox(title,{value='',placeholder='',ok='確定',hint='',check}={}){return new Promise(res=>{const m=$('#modal');
+ m.innerHTML=`<div class="mc"><h3>${esc(title)}</h3>${hint?`<p>${esc(hint)}</p>`:''}<label class="fl"><input id="pbi" maxlength="30" value="${esc(value)}" placeholder="${esc(placeholder)}" autocomplete="off" spellcheck="false"></label><p class="warn" id="pbe" hidden></p><div class="ma"><button class="btn" data-m="no">取消</button><button class="btn pri" data-m="ok">${esc(ok)}</button></div></div>`;m.hidden=false;
+ const inp=$('#pbi'),done=v=>{closeModal();res(v)};
+ const go=()=>{const v=inp.value.trim(),e=check?check(v):(v?'':'請輸入名字');if(e){$('#pbe').textContent=e;$('#pbe').hidden=false;inp.focus();return}done(v)};
+ m.onclick=e=>{const b=e.target.closest('[data-m]');if(e.target===m||b?.dataset.m==='no')done(null);else if(b)go()};
+ inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'&&!e.isComposing)go();else if(e.key==='Escape')done(null)};inp.focus();inp.select()})}
+// 把「＋」鈕原地換成輸入框：Enter 確定、Esc 取消、點到別處時名字可以用就確定
+function inlineAdd(btn,{placeholder,check,done}){const inp=document.createElement('input');inp.className='chipin';inp.maxLength=30;inp.placeholder=placeholder;inp.spellcheck=false;inp.autocomplete='off';
+ let fin=false;const end=ok=>{if(fin)return;const v=inp.value.trim();if(ok&&v){const e=check(v);if(e){toast(e,'warn');inp.focus();return}}fin=true;if(inp.isConnected)inp.replaceWith(btn);if(ok&&v)done(v)};
+ inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'&&!e.isComposing)end(true);else if(e.key==='Escape')end(false)};
+ inp.onblur=()=>{const v=inp.value.trim();end(!!v&&!check(v))};
+ btn.replaceWith(inp);inp.focus()}
+
+/* ---------- projects & characters ----------
+   專案和角色都是使用者自己的名單（settings.projs／settings.chars），可以新增、改名、刪除。
+   規則：這裡的任何操作都不刪檔案。改名會連素材庫裡的資料夾一起改；刪除只是把素材改歸「其他」或「未分角色」，空掉的資料夾才收掉。 */
+const validName=(v,list,self)=>!v?'請輸入名字':v.length>30?'名字太長了（最多 30 個字）':/^[._]/.test(v)?'名字不能用 . 或 _ 開頭':[INBOX,UPLOAD,OTHER.dir,'全部專案'].includes(safe(v))?'這個名字保留給系統用，換一個':list.some(p=>p!==self&&(p.name.toLowerCase()===v.toLowerCase()||p.dir.toLowerCase()===safe(v).toLowerCase()))?'已經有同名的專案了':'';
+const charErr=(v,self)=>!v?'請輸入名字':v.length>24?'名字太長了（最多 24 個字）':['合照','未分角色'].includes(safe(v))?'這個名字保留給系統用，換一個':S.set.chars.some(c=>c!==self&&c.name.toLowerCase()===v.toLowerCase())?'已經有這個角色了':'';
+function addProj(name,x={}){const used=new Set(S.set.projs.map(p=>p.c));
+ const p={id:x.id&&x.id!=='all'&&!projOf(x.id)?x.id:uid(),name,dir:safe(name),c:x.c||PAL.find(c=>!used.has(c))||PAL[S.set.projs.length%PAL.length],desc:x.desc||''};S.set.projs.push(p);saveSet();return p}
+function addChar(name,proj){const c={id:uid(),name,proj:proj&&proj!=='all'&&proj!=='other'&&projOf(proj)?proj:'',aka:'',desc:'',refs:[]};S.set.chars.push(c);saveSet();return c}
+// 只收空的資料夾：裡面還有任何檔案就整個不動（.DS_Store 不算檔案）
+async function pruneDirs(dir,depth=0){let ents;try{ents=await F.readdir(dir)}catch(e){return false}let empty=true;
+ for(const e of ents){if(e.isDirectory&&depth<4){if(!await pruneDirs(J(dir,e.name),depth+1))empty=false}else if(e.name!=='.DS_Store')empty=false}
+ if(!empty)return false;try{for(const e of ents)if(e.name==='.DS_Store')await F.rm(J(dir,e.name),{force:true});await F.rmdir(dir);return true}catch(e){return false}}
+async function renameProj(p,name){const e=validName(name,S.set.projs,p);if(e){toast(e,'warn');return false}if(name===p.name)return true;const nd=safe(name);
+ if(nd!==p.dir&&!S.demo){if(busy()){toast('等這一批素材處理完再改名','warn');return false}
+  const a=J(S.root,p.dir),b=J(S.root,nd);
+  try{if(await F.exists(a)){if(nd.toLowerCase()!==p.dir.toLowerCase()&&await F.exists(b)){toast(`素材庫裡已經有一個叫「${nd}」的資料夾，換個名字`,'warn');return false}await F.rename(a,b)}}
+  catch(x){toast('資料夾改不了名：'+x.message,'err');return false}
+  for(const it of S.items)if(it.rel.startsWith(p.dir+'/'))it.rel=nd+it.rel.slice(p.dir.length);save()}
+ p.name=name;p.dir=nd;saveSet();return true}
+async function deleteProj(p){if(!S.demo&&busy()){toast('等這一批素材處理完再刪','warn');return false}const list=S.items.filter(i=>i.proj===p.id);
+ const ok=await confirmBox(`刪除專案「${p.name}」？`,list.length?`裡面的 ${list.length} 個素材不會被刪，會移到「其他」。`:'這個專案裡沒有素材，只會拿掉這個名字。','刪除專案',true);if(!ok)return false;
+ S.set.projs=S.set.projs.filter(x=>x!==p);for(const c of S.set.chars)if(c.proj===p.id)c.proj='';if(S.proj===p.id)S.proj='all';
+ let n=0;for(const it of list){it.proj='other';await place(it);if(++n%40===0)toast(`正在搬到「其他」… ${n}/${list.length}`)}
+ if(!S.demo)await pruneDirs(J(S.root,p.dir));save();saveSet();return true}
+async function moveChars(list){const olds=new Set();for(const it of list)if(it.cat==='char'){olds.add(dirOf(pathOf(it)));await place(it)}if(!S.demo)for(const d of olds)await pruneDirs(d)}
+async function renameChar(c,name){const e=charErr(name,c);if(e){toast(e,'warn');return false}if(name===c.name)return true;if(!S.demo&&busy()){toast('等這一批素材處理完再改名','warn');return false}
+ const old=c.name,list=S.items.filter(i=>i.chars.includes(old));c.name=name;for(const it of list)it.chars=it.chars.map(n=>n===old?name:n);if(S.char===old)S.char=name;
+ await moveChars(list);save();saveSet();return true}
+async function deleteChar(c){if(!S.demo&&busy()){toast('等這一批素材處理完再刪','warn');return false}const list=S.items.filter(i=>i.chars.includes(c.name));
+ const ok=await confirmBox(`刪除角色「${c.name}」？`,list.length?`${list.length} 個素材上的這個角色標記會拿掉，檔案不會被刪。`:'還沒有素材標這個角色，只會從名單拿掉。','刪除角色',true);if(!ok)return false;
+ S.set.chars=S.set.chars.filter(x=>x!==c);if(S.char===c.name)S.char=null;for(const it of list)it.chars=it.chars.filter(n=>n!==c.name);
+ await moveChars(list);save();saveSet();return true}
+// 名單檔（.json）：把專案和角色存出去、讀進來，方便備份或讓別人用同一套名單。檔案裡的東西一律當資料處理：長度、顏色、id 都檢查過才收。
+const rosterJSON=()=>({type:'slate-roster',v:1,projs:S.set.projs.map(p=>({id:p.id,name:p.name,c:p.c,desc:p.desc||''})),chars:S.set.chars.map(c=>({name:c.name,proj:projOf(c.proj)?.name||'',aka:c.aka||'',desc:c.desc||''}))});
+function importRoster(o){if(!o||o.type!=='slate-roster'||!(Array.isArray(o.projs)||Array.isArray(o.chars)))return null;let np=0,nc=0;
+ const byName=n=>S.set.projs.find(p=>p.name.toLowerCase()===String(n??'').trim().toLowerCase());
+ for(const x of Array.isArray(o.projs)?o.projs:[]){const name=String(x?.name??'').trim().slice(0,30);if(!name)continue;const ex=byName(name);
+  if(ex){if(!ex.desc&&x.desc)ex.desc=String(x.desc).slice(0,120);continue}if(validName(name,S.set.projs))continue;
+  addProj(name,{id:typeof x.id==='string'&&/^[\w-]{2,24}$/.test(x.id)&&x.id!=='other'?x.id:null,c:typeof x.c==='string'&&/^#[0-9a-f]{6}$/i.test(x.c)?x.c:null,desc:String(x.desc||'').slice(0,120)});np++}
+ for(const x of Array.isArray(o.chars)?o.chars:[]){const name=String(x?.name??'').trim().slice(0,24);if(!name)continue;const ex=S.set.chars.find(c=>c.name.toLowerCase()===name.toLowerCase());
+  if(ex){if(!ex.aka&&x.aka)ex.aka=String(x.aka).slice(0,80);if(!ex.desc&&x.desc)ex.desc=String(x.desc).slice(0,160);continue}if(charErr(name))continue;
+  const c=addChar(name,byName(x.proj)?.id||'');c.aka=String(x.aka||'').slice(0,80);c.desc=String(x.desc||'').slice(0,160);nc++}
+ saveSet();return{np,nc}}
+const rosterToast=r=>toast(r.np||r.nc?`名單匯入了 ${r.np} 個專案、${r.nc} 個角色`:'名單裡的專案和角色都已經有了，沒有新增');
+async function exportRoster(){const p=J(S.home,'Downloads','Slate 名單.json');
+ try{await F.writeFile(p,JSON.stringify(rosterJSON(),null,1),'utf8');await S.desk.shell.showItemInFolder(p).catch(()=>{});toast('名單已存到「下載」資料夾：Slate 名單.json')}catch(e){toast('名單存不了：'+e.message,'err')}}
+function refresh(){render();if(S.open)renderDrawer(byId(S.open))}
+async function newProj(){const n=await promptBox('新專案',{placeholder:'專案的名字，例如作品名',ok:'建立',hint:'AI 會把看得出來屬於這個專案的素材分進來。之後隨時可以改名、換顏色、刪除。',check:v=>validName(v,S.set.projs)});if(n){addProj(n);render();toast(`已建立專案「${n}」`)}}
+function projMenu(p,x,y,key){const its=[];if(key)its.push({label:`打開「${p.name}」`,ic:'open',run:()=>openFolder(key)});
+ if(p!==OTHER)its.push({label:'改名…',ic:'pen',run:async()=>{const n=await promptBox('專案改名',{value:p.name,ok:'改名',check:v=>validName(v,S.set.projs,p)});if(n&&await renameProj(p,n))refresh()}},{sw:PAL,cur:p.c,pick:c=>{p.c=c;saveSet();refresh()}});
+ if(!S.demo)its.push({label:'在 Finder 中顯示',ic:'eye',run:async()=>{const d=J(S.root,p.dir);if(await F.exists(d))S.desk.shell.openPath(d).catch(()=>{});else toast('這個專案還沒有素材，資料夾還沒建','warn')}});
+ if(p!==OTHER)its.push('-',{label:'刪除專案…',ic:'trash',danger:true,run:async()=>{if(await deleteProj(p)){refresh();toast(`已刪除專案「${p.name}」，素材都還在`)}}});
+ if(its.length)menu(x,y,its)}
+function charMenu(c,x,y){menu(x,y,[{label:'改名…',ic:'pen',run:async()=>{const n=await promptBox('角色改名',{value:c.name,ok:'改名',check:v=>charErr(v,c)});if(n&&await renameChar(c,n))refresh()}},
+ {label:'別名和外觀特徵…',ic:'gear',run:openSettings},'-',{label:'刪除角色…',ic:'trash',danger:true,run:async()=>{if(await deleteChar(c)){refresh();toast(`已刪除角色「${c.name}」，素材都還在`)}}}])}
+
+/* ---------- home: folder cards ---------- */
+function homeStats(){const now=Date.now(),wk=now-6048e5,day=now-864e5,by={},pj={};
+ const bump=(o,k,it)=>{const a=o[k]||(o[k]={n:0,wk:0,nw:0,size:0});a.n++;a.size+=it.size||0;if(it.added>wk)a.wk++;if(it.added>day)a.nw++};
+ for(const it of S.items){bump(by,it.cat,it);if(it.cat!=='inbox')bump(pj,projOf(it.proj)?it.proj:'other',it)}return{by,pj}}
+function folderHTML(key,name,ic,c,i){return `<div class="fd zero" role="button" tabindex="0" data-fd="${key}" data-name="${esc(name)}" style="--c:${c};--i:${i}"><span class="fd-b"></span><span class="fd-t">${ic?icon(ic,15):'<i></i>'}<b>${esc(name)}</b></span><button class="fd-m" data-fm="${key}" title="更多" aria-label="「${esc(name)}」的選單">${icon('dots',18)}</button><span class="fd-nw" hidden title="24 小時內有新素材"></span><span class="fd-ph"></span><span class="fd-p"><span class="fd-k">素材</span><b class="fd-n" data-v="0">0</b><span class="fd-s"><em></em><em></em></span></span></div>`}
+// 數字從舊的值跳到新的值：打開總覽時從 0 數上來，匯入時看得到資料夾一個一個變多
+function countTo(el,to){const from=+el.dataset.v||0;el.dataset.v=to;cancelAnimationFrame(el._raf);
+ if(from===to||document.hidden||matchMedia('(prefers-reduced-motion:reduce)').matches){el.textContent=to;return}
+ const t0=performance.now(),d=Math.min(900,380+Math.abs(to-from)*14);
+ const tick=t=>{const k=Math.min(1,(t-t0)/d);el.textContent=Math.round(from+(to-from)*(1-Math.pow(1-k,3)));if(k<1)el._raf=requestAnimationFrame(tick)};el._raf=requestAnimationFrame(tick)}
+// 游標移上去時從資料夾裡探出來的三張照片：這個資料夾最新的三個有畫面的素材
+async function folderPhotos(el,key){const box=el.querySelector('.fd-ph'),id=key.slice(2),tok=box._t=(box._t||0)+1;
+ const list=S.items.filter(i=>(key[0]==='c'?i.cat===id:i.cat!=='inbox'&&(projOf(i.proj)?i.proj:'other')===id)&&(i.kind==='image'||i.kind==='video')&&(S.demo||i.thumb)).sort((a,b)=>b.created-a.created).slice(0,3);
+ const urls=[];for(const it of list){const u=await thumbURL(it);if(u)urls.push(u)}
+ if(box._t!==tok||!box.isConnected)return;box.innerHTML='';urls.forEach((u,j)=>{const i=document.createElement('i');i.style.setProperty('--j',j);i.style.backgroundImage=`url("${u}")`;box.append(i)})}
+function paintHome(st,fresh){const h=$('#home');if(!h.firstChild)return;st=st||homeStats();
+ h.querySelectorAll('.fd:not(.add)').forEach(el=>{const key=el.dataset.fd,s=(key[0]==='c'?st.by:st.pj)[key.slice(2)]||{n:0,wk:0,nw:0,size:0};
+  el.classList.toggle('zero',!s.n);const n=el.querySelector('.fd-n');n.dataset.len=String(s.n).length;countTo(n,s.n);
+  const em=el.querySelectorAll('.fd-s em');em[0].textContent=s.wk?`本週 +${s.wk}`:s.n?'本週沒有新增':'還是空的';em[1].textContent=s.n?fmtSize(s.size):'';
+  el.querySelector('.fd-nw').hidden=!s.nw;el.setAttribute('aria-label',`${el.dataset.name}，${s.n} 個素材`);
+  if(fresh||el.dataset.pn!==String(s.n)){el.dataset.pn=s.n;folderPhotos(el,key)}})}
+let homeSig='';
+function renderHome(){const h=$('#home'),ps=projs(),cta=S.ready&&!S.items.length&&!S.demo;
+ const sig=ps.map(p=>p.id+'\u0001'+p.name+'\u0001'+p.c).join('\u0002')+(cta?'|c':'');
+ if(sig===homeSig&&h.firstChild){paintHome();return}homeSig=sig;const N=REALCATS.length;
+ h.innerHTML=(cta?`<div class="hcta"><div><b>素材庫還是空的</b><span>把亂放的素材整個搬進來，AI 會自動分進下面這些資料夾。</span></div><button class="btn pri" id="home-imp">${icon('folder',16)}整理一個資料夾</button></div>`:'')+
+  `<section class="hsec"><h3>分類</h3><div class="fds">${REALCATS.map((c,i)=>folderHTML('c:'+c.id,c.name,c.ic,c.c,i)).join('')}</div></section>
+  <section class="hsec"><h3>專案<span>按 ⋯ 或右鍵可以改名、換顏色、刪除</span></h3><div class="fds sm">${ps.map((p,i)=>folderHTML('p:'+p.id,p.name,'',p.c,N+i)).join('')}<button class="fd add" data-fd="p:+" style="--i:${N+ps.length}"><span class="fd-b"></span><span class="fd-plus">${icon('plus',26)}<b>新專案</b></span></button></div></section>`;
+ paintHome(null,true)}
+function openFolder(key){if(key==='p:+'){newProj();return}const id=key.slice(2);
+ S.aiHits=null;S.char=null;S.limit=300;S.sel.clear();S.q='';$('#q').value='';
+ if(key[0]==='c'){S.view=id;S.proj='all'}else{S.view='recent';S.proj=id}
+ $('#scroll').scrollTop=0;render();enterGrid()}
+function folderMenu(key,x,y){const id=key.slice(2);if(key[0]==='p'){const p=projOf(id);if(p)projMenu(p,x,y,key);return}
+ const n=S.items.filter(i=>i.cat===id).length,its=[{label:`打開「${CAT[id].name}」`,ic:'open',run:()=>openFolder(key)}];
+ if(id==='char')its.push({label:'管理角色名單…',ic:'user',run:openSettings});
+ if(id==='inbox'&&n&&!S.demo)its.push({label:`全部重新識別（${n} 個）`,ic:'redo',run:()=>reclassify(S.items.filter(i=>i.cat==='inbox'))});
+ if(!S.demo)its.push('-',{label:'在 Finder 中打開素材庫',ic:'eye',run:()=>S.desk.shell.openPath(S.root).catch(()=>{})});
+ menu(x,y,its)}
+
+/* ---------- taking files out ----------
+   網頁沒辦法把真的檔案交給系統的拖放（平台的限制），所以提供「複製檔案」：用 macOS 內建的 osascript 把檔案放上剪貼簿，
+   效果跟在 Finder 裡按 ⌘C 一樣，到瀏覽器的上傳框、Finder、通訊軟體按 ⌘V 就貼得進去。路徑當參數傳給腳本，不拼進指令裡。
+   直接拖出去靠下面的「原生拖曳小幫手」。 */
+// 剪貼簿上同時放「檔案」和「路徑文字」：貼到網頁、Finder、通訊軟體拿到的是檔案；在「選擇檔案」視窗裡按 ⌘⇧G 再貼上，拿到的是路徑。
+const COPY_JS='ObjC.import("AppKit");function run(a){var pb=$.NSPasteboard.generalPasteboard;pb.clearContents;var u=$.NSMutableArray.alloc.init;for(var i=0;i<a.length;i++){u.addObject($.NSURL.fileURLWithPath(a[i]))}if(!pb.writeObjects(u))return"fail";pb.addTypesOwner($(["public.utf8-plain-text"]),null);pb.setStringForType(a.join("\\n"),"public.utf8-plain-text");return"ok"}';
+async function copyFiles(list){list=(list||[]).filter(Boolean).slice(0,200);if(!list.length)return;if(S.demo){toast('安裝成 App 之後才能複製檔案','warn');return}
+ const r=await run('/usr/bin/osascript',['-l','JavaScript','-e',COPY_JS,...list.map(pathOf)],10000);
+ if(r.code===0&&/ok/.test(r.out))toast(list.length===1?`已複製「${list[0].name}」，到要用的地方按 ⌘V 貼上`:`已照順序複製 ${list.length} 個檔案，到要用的地方按 ⌘V 貼上`);
+ else toast('檔案複製不了：'+String(r.err||r.out||'沒有回應').trim().slice(0,140),'err')}
+
+/* ---------- drag out：原生拖曳小幫手 ----------
+   網頁交不出真的檔案給系統拖放，所以 Slate 用 macOS 內建的 osascript 跑一個小幫手（原始碼在上面的 #drag-helper）。
+   游標停在可以拖的地方（整張卡片、托盤的「全部拖出」、詳情的「拖出」和大預覽）時，請它在那個位置放一塊看不見的小視窗；
+   按住拖的時候由它用原生方式把檔案拖出去（跟從 Finder 拖一樣），點一下、右鍵、捲動則轉回給 Slate 處理。
+   座標：小幫手用螢幕座標。滑鼠事件的 screenX−clientX 就是這個頁面在螢幕上的位移，外面包幾層都準。
+   跑不起來（例如不是 Mac）就什麼都不顯示，照舊用 ⌘C 複製檔案；卡片改用網頁自己的拖曳，只能在 Slate 裡面拖著排。
+   同一個拖曳放回 Slate 自己的視窗上，就是在 Slate 裡面搬（排順序、改分類…），見下面「在 Slate 裡面拖」。 */
+const DRAG={p:null,ok:false,on:null,shown:null,off:{x:0,y:0},ds:false,until:0,tries:0,lt:0,up:0,win:null,wt:0,wfail:0};
+const nativeDrag=()=>DRAG.ds||Date.now()<DRAG.until;   // 正在從 Slate 往外拖：這段時間掉回自己視窗的檔案不能當成匯入
+function dragReady(v){DRAG.ok=v;document.documentElement.classList.toggle('dragok',v);document.querySelectorAll('#grid .card').forEach(c=>{c.draggable=!v})}
+function dragStart(){if(S.demo||!S.desk?.childProcess||DRAG.p||DRAG.tries>=5)return;DRAG.tries++;
+ let p;try{p=S.desk.childProcess.spawn('/usr/bin/osascript',['-l','JavaScript','-e',$('#drag-helper').textContent])}catch(e){return}
+ DRAG.p=p;DRAG.up=Date.now();let buf='';
+ p.stdout.on('data',d=>{buf+=d;const ls=buf.split('\n');buf=ls.pop();for(const l of ls){let m=null;try{m=JSON.parse(l)}catch(e){}if(m)dragMsg(m)}});
+ p.stderr.on('data',d=>console.warn('拖曳小幫手：',String(d).slice(0,300)));
+ const gone=()=>{if(DRAG.p!==p)return;DRAG.p=null;dragReady(false);if(DRAG.on)hovMark(DRAG.on.key,false);DRAG.on=null;DRAG.ds=false;if(IN.ids&&!IN.html)inEnd();
+  if(Date.now()-DRAG.up>60000)DRAG.tries=0;   // 好好跑了一分鐘以上才結束的，不算連續失敗
+  setTimeout(dragStart,3000)};
+ p.on('error',gone);p.on('exit',gone);winRefresh()}
+// Slate 的視窗在螢幕上的位置。小幫手靠它認出哪個視窗是 Slate：游標上面換成別的 App 的視窗（它疊在 Slate 上面）時，小視窗要收起來，不擋別人
+function winRefresh(){if(DRAG.wfail>3||!S.desk?.window?.getBounds)return;clearTimeout(DRAG.wt);
+ DRAG.wt=setTimeout(()=>{S.desk.window.getBounds().then(b=>{if(b&&b.width>0){DRAG.win=[b.x,b.y,b.width,b.height].map(Math.round);DRAG.wfail=0}else DRAG.wfail++},()=>{DRAG.wfail++})},120)}
+function dragSend(o){if(!DRAG.ok||!DRAG.p)return;try{Promise.resolve(DRAG.p.stdin.write(JSON.stringify(o)+'\n')).catch(()=>{})}catch(e){}}
+function dragEl(key){if(!key)return null;if(key.startsWith('p:'))return $('#pv');if(key.startsWith('c:'))return document.querySelector(`.card[data-id="${CSS.escape(key.slice(2))}"]`);if(key==='t:tray')return $('#tray .tdrag');if(key.startsWith('d:'))return $('#drawer .ddrag');return null}
+function hovMark(key,on){dragEl(key)?.classList.toggle('hov',on)}
+function dragOff(){if(!DRAG.on)return;const k=DRAG.on.key;DRAG.on=null;dragSend({cmd:'hide'});hovMark(k,false)}
+// 游標下面能拖的東西：要拖哪些檔案、可以拖的範圍（頁面座標）
+function dragTarget(x,y){const el=document.elementFromPoint(x,y)?.closest?.('[data-drag]');if(!el)return null;
+ let r=el.getBoundingClientRect(),key,list;
+ if(el.dataset.drag==='card'){const it=byId(el.dataset.id);if(!it)return null;key='c:'+it.id;
+  // 游標移上去時卡片會往上浮 2px（有 0.2 秒的動畫），用沒浮起來的位置算，小視窗才不會跟著動畫一直重放
+  const tf=getComputedStyle(el).transform;if(tf&&tf!=='none'){const t=new DOMMatrixReadOnly(tf);r={left:r.left-t.m41,top:r.top-t.m42,right:r.right-t.m41,bottom:r.bottom-t.m42}}
+  // 整張卡片都可以拖（點在「＋」上的，小幫手轉回來時 Slate 照位置當成加入托盤）；被托盤、詳情側欄蓋住的地方不算
+  const sc=$('#scroll').getBoundingClientRect();let top=Math.max(r.top,sc.top),bottom=Math.min(r.bottom,sc.bottom),right=r.right;
+  const tr=$('#tray');if(tr.classList.contains('show')){const t=tr.getBoundingClientRect();if(t.left<r.right&&t.right>r.left)bottom=Math.min(bottom,t.top)}
+  const dw=$('#drawer');if(dw.classList.contains('open'))right=Math.min(right,dw.getBoundingClientRect().left);
+  r={left:r.left,top,right,bottom};
+  // 這張是多選的其中一張：整批一起拖，照畫面上的順序
+  if(S.sel.has(it.id)&&S.sel.size>1){const order=new Map(visible().map((x,i)=>[x.id,i]));list=[...S.sel].map(byId).filter(Boolean).sort((a,b)=>(order.get(a.id)??1e9)-(order.get(b.id)??1e9))}else list=[it]}
+ else if(el.dataset.drag==='tray'){key='t:tray';list=S.tray.map(byId).filter(Boolean)}
+ else if(el.dataset.drag==='item'){const it=byId(S.open);if(!it)return null;key='d:'+it.id;list=[it]}
+ else if(el.dataset.drag==='pv'){const it=byId(S.open);if(!it)return null;key='p:'+it.id;list=[it];if(el.querySelector('video,audio'))r={left:r.left,top:r.top,right:r.right,bottom:r.bottom-52}}   // 影片、聲音：底下的播放控制列留給播放器
+ else return null;
+ if(!list.length||r.right-r.left<8||r.bottom-r.top<8||x<r.left||x>=r.right||y<r.top||y>=r.bottom)return null;
+ return{key,r:{x:r.left,y:r.top,w:r.right-r.left,h:r.bottom-r.top},files:list.map(pathOf),ids:list.map(i=>i.id),icon:list[0].thumb?J(meta(),'thumbs',list[0].id+'.png'):''}}
+function dragAt(x,y){if(!DRAG.ok)return;
+ const under=document.elementFromPoint(x,y);document.querySelectorAll('.hov').forEach(el=>{if(!el.contains(under))el.classList.remove('hov')});
+ const t=$('#modal').hidden&&!$('#cm')&&!DRAG.ds&&!IN.ids?dragTarget(x,y):null;
+ if(!t){dragOff();return}
+ if(DRAG.on&&DRAG.on.key!==t.key)hovMark(DRAG.on.key,false);
+ hovMark(t.key,true);clearTimeout(DRAG.lt);
+ const o=DRAG.on;if(o&&o.key===t.key&&Math.abs(o.r.x-t.r.x)<1&&Math.abs(o.r.y-t.r.y)<1&&Math.abs(o.r.w-t.r.w)<1&&Math.abs(o.r.h-t.r.h)<1&&o.files.join('\n')===t.files.join('\n'))return;
+ DRAG.on={key:t.key,r:t.r,files:t.files};DRAG.shown={key:t.key,ids:t.ids};
+ // foc、win：Slate 現在是不是在最前面、它的視窗在螢幕上的位置。Slate 在背景時也能直接拖（跟 Finder 一樣不用先點一下），
+ // 但小幫手要先認出哪個視窗是 Slate 才會放小視窗，免得擋到疊在上面的別的 App。
+ dragSend({cmd:'show',key:t.key,x:Math.round(t.r.x+DRAG.off.x),y:Math.round(t.r.y+DRAG.off.y),w:Math.round(t.r.w),h:Math.round(t.r.h),files:t.files,icon:t.icon,foc:document.hasFocus(),win:DRAG.win})}
+// 畫面重畫之後：小視窗底下如果換了東西，跟著換（或收起來）
+function dragRefresh(){if(DRAG.on){const r=DRAG.on.r;dragAt(r.x+r.w/2,r.y+r.h/2)}}
+// 小幫手回報的事
+function dragMsg(m){
+ if(m.ev==='ready'){dragReady(true);dragSend({cmd:'log',path:J(meta(),'drag-log.txt')});return}
+ if(m.ev==='err'){console.warn('拖曳小幫手：',m.msg);return}
+ if(m.ev==='ds'){DRAG.ds=true;const sh=DRAG.shown;inStart(sh&&sh.key===m.key?sh.ids:null,false);return}
+ if(m.ev==='de'){DRAG.ds=false;DRAG.until=Date.now()+1500;if(DRAG.on?.key===m.key){hovMark(m.key,false);DRAG.on=null}
+  const app=String(m.app||'').slice(0,40),px=(+m.x||0)-DRAG.off.x,py=(+m.y||0)-DRAG.off.y,inside=m.x!=null&&px>=0&&py>=0&&px<innerWidth&&py<innerHeight,desk=m.kind==='desktop'||app==='桌面';
+  // 放回 Slate 自己身上的話，網頁的 drop 事件可能比這個通知晚一點點到：等一下再收尾；放在別的地方就馬上收
+  if(IN.ids&&!IN.html){clearTimeout(IN.endT);if(inside)IN.endT=setTimeout(inEnd,600);else inEnd()}
+  // 游標通常還停在放開的地方：把小視窗放回游標底下的東西上，才能馬上接著拖下一個
+  if(inside){mvPt={x:px,y:py,b:0,t:Date.now()};setTimeout(()=>{if(!DRAG.ds&&!IN.ids)dragAt(px,py)},340)}
+  // 拖完告訴使用者結果：拷貝到哪裡、拖進了哪個 App，或對方沒有收下（放回 Slate 自己身上的、在 Slate 上面放開沒有成功的不說）
+  if(m.op===undefined||!app)return;
+  setTimeout(()=>{if(IN.done){IN.done=false;return}
+   if(+m.op>0)toast(desk?'已經拷貝一份到桌面，素材庫裡的原檔還在':m.kind==='finder'?'已經拷貝一份到那個資料夾，素材庫裡的原檔還在':`已經拖進「${app}」`);
+   else if(!inside&&!desk)toast(`「${app}」沒有收下這個檔案。可以改用 ⌘C 複製，到那邊按 ⌘V 貼上`,'warn')},250);return}
+ const k=String(m.key||''),p={x:(+m.x||0)-DRAG.off.x,y:(+m.y||0)-DRAG.off.y};
+ if(m.ev==='leave'){if(DRAG.on?.key!==k)return;DRAG.on=null;
+  // 游標離開那塊小視窗：0.15 秒內 Slate 自己沒收到這個東西上的滑鼠移動，就當作離開了（停掉影片預覽、拿掉 hov）
+  clearTimeout(DRAG.lt);DRAG.lt=setTimeout(()=>{const el=dragEl(k),back=el&&mvPt&&Date.now()-mvPt.t<200&&el.contains(document.elementFromPoint(mvPt.x,mvPt.y));
+   if(!back){el?.classList.remove('hov');if(el&&hov===el){clearTimeout(hovT);stopHover();hov=null}}},150);return}
+ if(m.ev==='click'){if(!document.hasFocus())S.desk?.window?.show?.().catch(()=>{});   // Slate 在背景時點了一下：把視窗叫到前面
+  if(k.startsWith('c:')){const id=k.slice(2);
+   if(document.elementFromPoint(p.x,p.y)?.closest('[data-add]'))trayToggle(id);else cardClick(id,{meta:!!(m.mods?.cmd||m.mods?.ctrl),shift:!!m.mods?.shift});
+   setTimeout(()=>{if(!$('#drawer').classList.contains('open'))dragAt(p.x,p.y)},30)}
+  else if(k.startsWith('p:')){const v=$('#pv video');if(v){if(v.paused)v.play().catch(()=>{});else v.pause()}}
+  else toast(k==='t:tray'?'按住不放，把托盤裡的檔案照順序一起拖進剪輯軟體、Finder 或網頁':'按住不放，拖進剪輯軟體、Finder 或網頁');return}
+ if(m.ev==='menu'){DRAG.on=null;hovMark(k,false);if(k.startsWith('c:')){const it=byId(k.slice(2));if(it)cardMenu(it,p.x,p.y)}return}
+ if(m.ev==='scroll'){DRAG.on=null;hovMark(k,false);if(m.x!=null)mvPt={x:p.x,y:p.y,b:0,t:Date.now()};$('#scroll').scrollTop-=m.precise?(+m.dy||0):(+m.dy||0)*40}}
+let mvRaf=0,mvPt=null;
+document.addEventListener('mousemove',e=>{const ox=e.screenX-e.clientX,oy=e.screenY-e.clientY;if(ox!==DRAG.off.x||oy!==DRAG.off.y||!DRAG.win){DRAG.off={x:ox,y:oy};winRefresh()}   // 視窗被搬動了：重新問一次位置
+ mvPt={x:e.clientX,y:e.clientY,b:e.buttons,t:Date.now()};
+ if(!mvRaf)mvRaf=requestAnimationFrame(()=>{mvRaf=0;if(mvPt.b)dragOff();else dragAt(mvPt.x,mvPt.y)})},{passive:true});
+// 捲動時先收起來；停下來之後游標沒動也要放回去（不然捲完直接按住拖會拖不動）
+let scT=0;
+$('#scroll').addEventListener('scroll',()=>{dragOff();clearTimeout(scT);scT=setTimeout(()=>{if(mvPt&&!mvPt.b&&!IN.ids)dragAt(mvPt.x,mvPt.y)},160)},{passive:true});
+// Slate 換到前面或退到背景：重新告訴小幫手一次（它要照這個決定小視窗能不能留著）
+const refoc=()=>{if(DRAG.on&&mvPt){DRAG.on=null;dragAt(mvPt.x,mvPt.y)}};
+window.addEventListener('blur',refoc);window.addEventListener('focus',refoc);window.addEventListener('resize',()=>{dragOff();winRefresh()});
+new MutationObserver(()=>{if(!$('#modal').hidden)dragOff()}).observe($('#modal'),{attributes:true,attributeFilter:['hidden']});
+
+/* ---------- 在 Slate 裡面拖：排順序、拖到分類／專案／角色／托盤 ----------
+   同一個拖曳，放在別的 App 上是把檔案拷貝過去；放回 Slate 自己的視窗上，就是在 Slate 裡面搬（不會多出一份檔案）。
+   小幫手在跑的時候，拖的是系統原生的檔案拖曳，Slate 靠 ds／de 知道拖的是哪幾個素材、什麼時候開始和結束；
+   小幫手沒在跑（預覽畫面、不是 Mac）時，卡片改用網頁自己的拖曳（draggable），只能在 Slate 裡面拖。 */
+const IN={ids:null,html:false,tg:null,pt:null,raf:0,endT:0,done:false};
+function inStart(ids,html){clearTimeout(IN.endT);inMark(null);IN.ids=ids&&ids.length?ids:null;IN.html=!!html;IN.done=false;IN.pt=null;
+ if(IN.ids){dropOff();document.documentElement.classList.add('indrag');for(const id of IN.ids)document.querySelector(`.card[data-id="${CSS.escape(id)}"]`)?.classList.add('lift')}}
+function inEnd(){clearTimeout(IN.endT);IN.ids=null;IN.pt=null;inMark(null);document.documentElement.classList.remove('indrag');document.querySelectorAll('.card.lift').forEach(c=>c.classList.remove('lift'));
+ setTimeout(()=>{if(!DRAG.ds&&!IN.ids&&mvPt&&!mvPt.b)dragAt(mvPt.x,mvPt.y)},360)}   // 拖完（等卡片滑到定位之後）：小視窗放回游標底下
+// 游標下面可以放的地方：{k:'ord'（格子裡，插在 id 那張的前面或後面）｜'cat'｜'proj'｜'ch'｜'tray', …}；不能放就是 null
+function inTarget(x,y){if(!IN.ids)return null;const el=document.elementFromPoint(x,y),list=IN.ids.map(byId).filter(Boolean);if(!el||!list.length)return null;
+ const nv=el.closest('#navlist [data-v]');if(nv){const v=nv.dataset.v;if(!REALCATS.some(c=>c.id===v)||list.every(i=>i.cat===v))return null;if(v!=='inbox'&&!list.some(i=>allowedCats(i.kind).includes(v)))return null;return{k:'cat',v,el:nv}}
+ const pj=el.closest('#projs [data-p]');if(pj){const v=pj.dataset.p;if(v==='all'||list.every(i=>i.proj===v))return null;return{k:'proj',v,el:pj}}
+ const ch=el.closest('#rail [data-ch]');if(ch){const v=ch.dataset.ch;if(!v||v[0]==='_'||!S.set.chars.some(c=>c.name===v)||list.every(i=>i.chars.includes(v)))return null;return{k:'ch',v,el:ch}}
+ if(el.closest('#tray'))return list.every(i=>S.tray.includes(i.id))?null:{k:'tray',el:$('#tray')};
+ if(!$('#scroll').contains(el)||S.aiHits||isHome())return null;
+ // 格子裡：找離游標最近的一張卡片，游標在它的左半邊就插在前面、右半邊插在後面
+ let best=null,bd=1e9;for(const c of $('#grid').children){if(!c.classList.contains('card'))continue;const r=c.getBoundingClientRect();if(r.bottom<y-400||r.top>y+400)continue;
+  const dy=y<r.top?r.top-y:y>r.bottom?y-r.bottom:0,dx=x<r.left?r.left-x:x>r.right?x-r.right:0,d=dy*4+dx;if(d<bd){bd=d;best={c,r}}}
+ if(!best||IN.ids.includes(best.c.dataset.id))return null;
+ return{k:'ord',id:best.c.dataset.id,after:x>best.r.left+best.r.width/2,el:best.c,r:best.r}}
+// 把可以放的地方標出來：格子裡是一條發光的線，其他是把那個按鈕點亮
+function inMark(t){const old=IN.tg;IN.tg=t;if(old&&old.k!=='ord'&&old.el!==t?.el)old.el.classList.remove('dropt');
+ let m=$('#ins');
+ if(!t||t.k!=='ord')m?.remove();
+ else{const g=$('#grid'),gr=g.getBoundingClientRect();if(!m){m=document.createElement('div');m.id='ins';g.append(m)}
+  m.style.left=(t.after?t.r.right+8:t.r.left-8)-gr.left-2+'px';m.style.top=t.r.top-gr.top+'px';m.style.height=t.r.height+'px'}
+ if(t&&t.k!=='ord')t.el.classList.add('dropt')}
+// 拖到畫面最上面或最下面時自動捲
+function inScroll(){if(IN.raf)return;const step=()=>{IN.raf=0;if(!IN.ids||!IN.pt||IN.tg?.k==='tray')return;const sc=$('#scroll'),r=sc.getBoundingClientRect(),{x,y}=IN.pt;
+  if(x<r.left||x>r.right||y<r.top-40||y>r.bottom+10)return;const d=y<r.top+70?y-(r.top+70):y>r.bottom-70?y-(r.bottom-70):0;if(!d)return;
+  const was=sc.scrollTop;sc.scrollTop+=Math.max(-26,Math.min(26,d*.45));if(sc.scrollTop!==was){inMark(inTarget(x,y));IN.raf=requestAnimationFrame(step)}};
+ IN.raf=requestAnimationFrame(step)}
+// 放下
+async function inDrop(t,ids){const list=ids.map(byId).filter(Boolean);if(!list.length)return;
+ if(t.k==='ord'){const first=!S.set.ordBase,was=S.sort;if(first)S.set.ordBase=S.sort==='added'?'added':'created';
+  if(!reorder(ids,t.id,t.after)){if(first)delete S.set.ordBase;return}
+  save();
+  flipGrid(()=>{if(was!=='ord')setSort('ord');else if(first)saveSet();if(!gridReorder())renderGrid()});dragRefresh();
+  if(was!=='ord')toast('已經改成照你排的順序顯示（自訂順序）。右上角可以切回「最新建立」');return}
+ if(t.k==='tray'){let n=0;for(const it of list)if(!S.tray.includes(it.id)){S.tray.push(it.id);n++}renderTray();list.forEach(paintCard);dragRefresh();if(n)toast(`已加入上傳托盤 ${n} 個`);return}
+ const r=await applyEdit(list,t.k,t.v);save();render();
+ const name=t.k==='cat'?CAT[t.v].name:t.k==='proj'?(projOf(t.v)?.name||'其他'):t.v;
+ if(r.n)toast(`已把 ${r.n} 個素材${t.k==='ch'?'標上':'改到'}「${name}」${r.skip?`，${r.skip} 個類型不符合跳過`:''}`);else toast(`放不進「${name}」：類型不符合（例如影片不能放進人物）`,'warn')}
+// 卡片的點擊（Slate 自己收到的，和小幫手轉回來的，都走這裡）
+function cardClick(id,m){const it=byId(id);if(!it)return;
+ if(m.meta||m.shift){if(m.shift&&S.last){const ids=visible().map(i=>i.id);const a=ids.indexOf(S.last),b=ids.indexOf(id);if(a>-1&&b>-1){for(let i=Math.min(a,b);i<=Math.max(a,b);i++)S.sel.add(ids[i])}}else{S.sel.has(id)?S.sel.delete(id):S.sel.add(id)}S.last=id;
+  document.querySelectorAll('.card').forEach(c=>c.classList.toggle('sel',S.sel.has(c.dataset.id)));renderBulk();return}
+ S.last=id;S.open=id;renderDrawer(it)}
+// 小幫手轉回來的右鍵：用頁面自己的選單（游標在小幫手的視窗上，原生選單叫不出來）
+function cardMenu(it,x,y){const multi=S.sel.has(it.id)&&S.sel.size>1?[...S.sel].map(byId).filter(Boolean):[it];
+ menu(x,y,[{label:'打開',ic:'open',run:()=>S.desk?.shell.openPath(pathOf(it))},{label:'在 Finder 中顯示',ic:'eye',run:()=>S.desk?.shell.showItemInFolder(pathOf(it))},{label:multi.length>1?`複製這 ${multi.length} 個檔案`:'複製檔案',ic:'copy',run:()=>copyFiles(multi)},{label:S.tray.includes(it.id)?'從上傳托盤拿掉':'加入上傳托盤',ic:'up',run:()=>trayToggle(it.id)},'-',{label:'重新識別（精準）',ic:'redo',run:()=>reclassify([it])},{label:'移到廢紙簍',ic:'trash',danger:true,run:()=>trashItems([it])}])}
+
+/* ---------- events ---------- */
+$('#navlist').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;S.view=b.dataset.v;if(S.view==='home'){S.proj='all';S.q='';$('#q').value=''}S.aiHits=null;S.char=null;S.limit=300;S.sel.clear();$('#scroll').scrollTop=0;render();enterGrid()};
+$('#projs').onclick=e=>{const a=e.target.closest('[data-padd]');if(a){inlineAdd(a,{placeholder:'專案名字',check:v=>validName(v,S.set.projs),done:n=>{addProj(n);render();toast(`已建立專案「${n}」`)}});return}
+ const b=e.target.closest('[data-p]');if(!b)return;S.proj=b.dataset.p;S.char=null;S.limit=300;render();enterGrid()};
+$('#projs').oncontextmenu=e=>{const b=e.target.closest('[data-p]'),p=b&&projOf(b.dataset.p);if(!p||p===OTHER)return;e.preventDefault();projMenu(p,e.clientX,e.clientY)};
+$('#rail').onclick=e=>{if(e.target.closest('[data-chadd]')){promptBox('新角色',{placeholder:'角色的名字',ok:'新增',hint:'之後只要幫他標對一張人物圖，AI 就會拿那張圖來認他。',check:v=>charErr(v)}).then(n=>{if(n){addChar(n,S.proj);render();toast(`已新增角色「${n}」`)}});return}
+ const b=e.target.closest('[data-ch]');if(!b)return;S.char=b.dataset.ch||null;render();enterGrid()};
+$('#rail').oncontextmenu=e=>{const b=e.target.closest('[data-cid]'),c=b&&S.set.chars.find(x=>x.id===b.dataset.cid);if(!c)return;e.preventDefault();charMenu(c,e.clientX,e.clientY)};
+$('#home').onclick=e=>{if(!S.set)return;const m=e.target.closest('[data-fm]');if(m){const r=m.getBoundingClientRect();folderMenu(m.dataset.fm,r.left,r.bottom+4);return}
+ if(e.target.closest('#home-imp')){importFolder();return}const f=e.target.closest('[data-fd]');if(f)openFolder(f.dataset.fd)};
+$('#home').onkeydown=e=>{if(S.set&&(e.key==='Enter'||e.key===' ')&&e.target.matches?.('.fd:not(.add)')){e.preventDefault();openFolder(e.target.dataset.fd)}};
+$('#home').oncontextmenu=e=>{const f=e.target.closest('.fd:not(.add)');if(!f||!S.set)return;e.preventDefault();folderMenu(f.dataset.fd,e.clientX,e.clientY)};
+$('#sort').onclick=e=>{const b=e.target.closest('[data-s]');if(!b||b.dataset.s===S.sort)return;flipGrid(()=>{setSort(b.dataset.s);if(!gridReorder())renderGrid()});dragRefresh()};
+$('#ts').onclick=e=>{if(e.target.id==='clrai'){S.aiHits=null;S.q='';$('#q').value='';render()}
+ if(e.target.id==='reid'){const l=pendingID();reID(l);render();toast(`正在用參考圖重認 ${l.length} 個素材`)}};
+let qT;$('#q').oninput=e=>{const sb=$('.search');sb.classList.remove('tk');void sb.offsetWidth;sb.classList.add('tk');qState();   // 每打一個字，底下掃過一道光
+ clearTimeout(qT);qT=setTimeout(()=>{S.q=e.target.value.trim();if(S.aiHits&&S.q!==S.aiQ)S.aiHits=null;S.limit=300;if(S.view==='home'&&S.q)S.view='recent';const was=gridSig();render();if(gridSig()!==was)enterGrid()},120)};
+$('#q').onkeydown=e=>{if(e.key==='Enter'&&e.target.value.trim()&&!e.isComposing){e.preventDefault();aiSearch(e.target.value.trim())}if(e.key==='Escape'){e.target.value='';S.q='';S.aiHits=null;render();e.target.blur()}};
+$('#mini').onclick=()=>$('#shell').classList.toggle('mini');
+$('#setb').onclick=openSettings;
+$('#pp').onclick=()=>{S.paused=!S.paused;if(!S.paused)pump();prog()};
+$('#impb').onclick=e=>{e.stopPropagation();const p=$('#pop');p.hidden=!p.hidden};
+$('#pop').onclick=async e=>{const b=e.target.closest('[data-i]');if(!b)return;$('#pop').hidden=true;if(S.demo){toast('安裝成 App 之後才能匯入','warn');return}
+ if(b.dataset.i==='folder')importFolder();if(b.dataset.i==='files')$('#fpick').click();if(b.dataset.i==='watch')openSettings();if(b.dataset.i==='rescan')rescan(true)};
+document.addEventListener('click',e=>{if(!e.target.closest('#pop,#impb'))$('#pop').hidden=true});
+$('#emp').onclick=e=>{if(e.target.closest('#emp-imp'))importFolder();if(e.target.closest('#more')){S.limit+=300;renderGrid()}};
+let hov=null,hovT=null;
+$('#grid').addEventListener('mouseover',e=>{const card=e.target.closest('.card');if(!card||card===hov)return;clearTimeout(hovT);stopHover();hov=card;
+ if(card.dataset.kind==='video'&&!S.demo){hovT=setTimeout(async()=>{const it=byId(card.dataset.id);if(!it||it.size>160e6||hov!==card)return;try{const u=await fileURL(it);if(hov!==card)return;const v=document.createElement('video');Object.assign(v,{src:u,muted:true,autoplay:true,loop:true,playsInline:true});card.insertBefore(v,card.querySelector('.dot'))}catch(x){}},380)}});
+// 拖曳小視窗蓋上來時，Slate 會收到「離開卡片」：那不是真的離開，影片預覽繼續（真的離開由小幫手的 leave 處理）
+$('#grid').addEventListener('mouseout',e=>{const card=e.target.closest('.card');if(!card||card!==hov||card.contains(e.relatedTarget))return;if(DRAG.on?.key==='c:'+card.dataset.id)return;clearTimeout(hovT);stopHover();hov=null});
+function stopHover(){if(hov)hov.querySelector('video')?.remove()}
+// 按住卡片想拖、但拖曳小視窗沒接到（按太快，或按在卡片上面那條）：說一次該怎麼拖
+let md=null,nagT=0;
+$('#grid').addEventListener('mousedown',e=>{const c=e.target.closest('.card');md=c&&e.button===0&&!e.target.closest('[data-add]')?{c,x:e.clientX,y:e.clientY}:null});
+window.addEventListener('mousemove',e=>{if(!md)return;if(!(e.buttons&1)){md=null;return}if(Math.hypot(e.clientX-md.x,e.clientY-md.y)<16)return;const it=byId(md.c.dataset.id);md=null;
+ if(!it||S.demo||!DRAG.ok||Date.now()-nagT<15000)return;nagT=Date.now();toast('游標在卡片上停一下，再按住拖')});
+// 小幫手沒在跑的時候（預覽畫面、不是 Mac、或它剛好掛了）：卡片用網頁自己的拖曳，只能在 Slate 裡面拖著排、拖到分類上
+$('#grid').addEventListener('dragstart',e=>{const c=e.target.closest?.('.card'),it=c&&byId(c.dataset.id);if(!it||DRAG.ok||e.target.closest('[data-add]')){e.preventDefault();return}
+ if(!S.demo&&!DRAG.p){DRAG.tries=0;dragStart()}   // 小幫手掛了：順便再叫它一次
+ const ids=S.sel.has(it.id)&&S.sel.size>1?visible().filter(x=>S.sel.has(x.id)).map(x=>x.id):[it.id];
+ try{e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',ids.map(i=>byId(i)?.name||'').join('\n'))}catch(x){}
+ md=null;inStart(ids,true)});
+$('#grid').addEventListener('dragend',e=>{if(!IN.html)return;const done=IN.done;IN.html=false;IN.done=false;inEnd();
+ const out=e.clientX<=0||e.clientY<=0||e.clientX>=innerWidth||e.clientY>=innerHeight;
+ if(!done&&out&&Date.now()-nagT>15000){nagT=Date.now();toast(S.demo?'預覽畫面只能在裡面拖著排順序；安裝成 App 之後，才能把素材拖進剪輯軟體和資料夾':'現在只能在 Slate 裡面拖（拖曳的小幫手正在重新啟動）。等幾秒再拖一次，或選起來按 ⌘C 複製檔案','warn')}});
+$('#grid').onclick=e=>{const card=e.target.closest('.card');if(!card)return;if(e.target.closest('[data-add]')){trayToggle(card.dataset.id);return}cardClick(card.dataset.id,{meta:e.metaKey||e.ctrlKey,shift:e.shiftKey})};
+$('#grid').onkeydown=e=>{if(e.key==='Enter'){const card=e.target.closest('.card');if(card){S.open=card.dataset.id;renderDrawer(byId(S.open))}}};
+$('#grid').oncontextmenu=e=>{const card=e.target.closest('.card');if(!card||!S.desk?.Menu)return;e.preventDefault();const it=byId(card.dataset.id);
+ const multi=S.sel.has(it.id)&&S.sel.size>1?[...S.sel].map(byId).filter(Boolean):[it];
+ S.desk.Menu.popup([{label:'打開',click:()=>S.desk.shell.openPath(pathOf(it)).catch(()=>{})},{label:'在 Finder 中顯示',click:()=>S.desk.shell.showItemInFolder(pathOf(it)).catch(()=>{})},{label:multi.length>1?`複製這 ${multi.length} 個檔案`:'複製檔案',click:()=>copyFiles(multi)},{label:S.tray.includes(it.id)?'從上傳托盤拿掉':'加入上傳托盤',click:()=>trayToggle(it.id)},{type:'separator'},{label:'重新識別（精準）',click:()=>reclassify([it])},{label:'移到廢紙簍',click:()=>trashItems([it])}]).catch(()=>{})};
+$('#bulk').onchange=e=>{const s=e.target.closest('select');if(!s||!s.value)return;bulkApply(s.dataset.b,s.value)};
+$('#bulk').onclick=e=>{const b=e.target.closest('button[data-b]');if(!b)return;const list=[...S.sel].map(byId).filter(Boolean);
+ if(b.dataset.b==='none'){S.sel.clear();render()}
+ if(b.dataset.b==='tray'){for(const it of list)if(!S.tray.includes(it.id))S.tray.push(it.id);render()}
+ if(b.dataset.b==='copy')copyFiles(list);
+ if(b.dataset.b==='ai')reclassify(list);
+ if(b.dataset.b==='trash')trashItems(list)};
+function reclassify(list){if(S.demo){toast('安裝成 App 之後才能識別','warn');return}S.aiOff=false;for(const it of list){it.lock=false;it.st='new';it.precise=list.length<=3;enqueue(it)}render()}
+async function trashItems(list){if(!list.length)return;if(S.demo){toast('預覽畫面不能刪','warn');return}
+ const ok=await confirmBox(`把 ${list.length} 個檔案移到廢紙簍？`,'檔案會進 macOS 的廢紙簍，之後還能救回來。','移到廢紙簍',true);if(!ok)return;let n=0;
+ for(const it of list){try{await S.desk.shell.trashItem(pathOf(it));S.items=S.items.filter(x=>x!==it);S.sel.delete(it.id);S.tray=S.tray.filter(x=>x!==it.id);for(const c of S.set.chars)c.refs=(c.refs||[]).filter(x=>x!==it.id);if(S.open===it.id)renderDrawer(null);n++}catch(e){toast(`「${it.name}」移不了：${e.message}`,'err')}}
+ save();saveSet();render();toast(`已移到廢紙簍 ${n} 個`)}
+$('#drawer').onclick=e=>{const it=byId(S.open);if(!it)return;const b=e.target.closest('[data-d],[data-cat],[data-proj],[data-ch]');if(!b)return;
+ if(b.dataset.d==='close'){renderDrawer(null);return}
+ if(b.dataset.d==='copy'){copyFiles([it]);return}
+ if(b.dataset.d==='addproj'){inlineAdd(b,{placeholder:'專案名字',check:v=>validName(v,S.set.projs),done:n=>{const p=addProj(n);editItem(it,x=>{x.proj=p.id}).then(()=>{if(isHome())renderHome()})}});return}
+ if(b.dataset.d==='addch'){inlineAdd(b,{placeholder:'角色名字',check:v=>charErr(v),done:n=>{addChar(n,it.proj);editItem(it,x=>{x.chars=[...x.chars,n]})}});return}
+ if(b.dataset.d==='tray')trayToggle(it.id);
+ if(b.dataset.d==='finder'&&!S.demo)S.desk.shell.showItemInFolder(pathOf(it)).catch(x=>toast(x.message,'err'));
+ if(b.dataset.d==='open'&&!S.demo)S.desk.shell.openPath(pathOf(it)).catch(x=>toast(x.message,'err'));
+ if(b.dataset.d==='ai')reclassify([it]);
+ if(b.dataset.d==='trash')trashItems([it]);
+ if(b.dataset.d==='anchor'){const c=S.set.chars.find(x=>x.name===it.chars[0]);if(c){makeRef(it,c);renderRail();renderDrawer(it);toast(`已設成「${c.name}」的主要參考圖，AI 會拿它來認人`)}}
+ if(b.dataset.d==='unref'){for(const c of S.set.chars)c.refs=(c.refs||[]).filter(x=>x!==it.id);it.noref=true;saveSet();save();renderRail();renderDrawer(it);return}
+ if(b.dataset.d==='sugok'||b.dataset.d==='sugno'){const yes=b.dataset.d==='sugok',n=(it.sug||[]).join('、');answerSug(it,yes).then(()=>{if(yes)toast(`已確認是「${n}」${(S.set.chars.some(c=>(c.refs||[]).includes(it.id)))?'，並記成參考圖':''}`)});return}
+ if(b.dataset.cat)editItem(it,x=>{x.cat=b.dataset.cat;if(x.cat!=='inbox'&&!x.proj)x.proj='other'});
+ if(b.dataset.proj)editItem(it,x=>{x.proj=b.dataset.proj});
+ if(b.dataset.ch!==undefined&&b.dataset.ch!=='')editItem(it,x=>{const n=b.dataset.ch;x.chars=x.chars.includes(n)?x.chars.filter(y=>y!==n):[...x.chars,n]})};
+$('#drawer').oncontextmenu=e=>{const pb=e.target.closest('.chip[data-proj]'),cb=e.target.closest('.chip[data-ch]');
+ if(pb){const p=projOf(pb.dataset.proj);if(p&&p!==OTHER){e.preventDefault();projMenu(p,e.clientX,e.clientY)}}
+ else if(cb){const c=S.set.chars.find(x=>x.name===cb.dataset.ch);if(c){e.preventDefault();charMenu(c,e.clientX,e.clientY)}}};
+$('#drawer').onchange=e=>{const it=byId(S.open);if(!it)return;const t=e.target;
+ if(t.id==='f-desc'){it.desc=t.value.trim();save();paintCard(it)}
+ if(t.id==='f-label'){it.label=t.value.trim();save()}
+ if(t.id==='f-tags'){it.tags=t.value.split(/[、,，]/).map(s=>s.trim()).filter(Boolean);save()}};
+$('#tray').onclick=e=>{const r=e.target.closest('[data-rm]');if(r){trayToggle(r.dataset.rm);return}
+ const tf=e.target.closest('[data-tf]');if(tf){setTrayFmt(tf.dataset.tf);return}
+ const rn=e.target.closest('.tn[data-rn]');if(rn){trayRename(rn);return}
+ const b=e.target.closest('[data-t]');if(!b)return;
+ if(b.dataset.t==='files')copyFiles(S.tray.map(byId));
+ if(b.dataset.t==='copy')trayCopy();if(b.dataset.t==='prep')trayPrep();if(b.dataset.t==='clear'){const old=[...S.tray];S.tray=[];renderTray();old.forEach(id=>{const it=byId(id);if(it)paintCard(it)})}};
+let dragI=null;
+$('#tray').addEventListener('dragstart',e=>{const t=e.target.closest('.ti');if(!t)return;dragI=+t.dataset.ti;t.classList.add('drag');e.dataTransfer.effectAllowed='move'});
+$('#tray').addEventListener('dragover',e=>{if(dragI!=null)e.preventDefault()});
+$('#tray').addEventListener('drop',e=>{if(dragI==null)return;e.preventDefault();e.stopPropagation();const t=e.target.closest('.ti');const to=t?+t.dataset.ti:S.tray.length-1;const [x]=S.tray.splice(dragI,1);S.tray.splice(to,0,x);dragI=null;renderTray();S.tray.forEach(id=>{const it=byId(id);if(it)paintCard(it)})});
+$('#tray').addEventListener('dragend',()=>{dragI=null;renderTray()});
+let dragDepth=0;
+const dropOff=()=>{dragDepth=0;$('#drop').classList.remove('on')};
+window.addEventListener('dragenter',e=>{if(dragI!=null||IN.ids||nativeDrag()||!e.dataTransfer?.types?.includes('Files'))return;dragDepth++;$('#drop').classList.add('on')});
+window.addEventListener('dragleave',e=>{if(IN.ids&&!e.relatedTarget)inMark(null);if(dragDepth>0&&--dragDepth===0)$('#drop').classList.remove('on')});
+window.addEventListener('dragover',e=>{
+ if(IN.ids){const t=inTarget(e.clientX,e.clientY);inMark(t);IN.pt={x:e.clientX,y:e.clientY};inScroll();if(t){e.preventDefault();try{e.dataTransfer.dropEffect=IN.html?'move':'copy'}catch(x){}}return}   // 在 Slate 裡面拖：能放的地方才收
+ if(!nativeDrag()&&e.dataTransfer?.types?.includes('Files'))e.preventDefault()});
+window.addEventListener('drop',e=>{
+ if(IN.ids){e.preventDefault();dropOff();const t=inTarget(e.clientX,e.clientY),ids=IN.ids;IN.done=!!t;mvPt={x:e.clientX,y:e.clientY,b:0,t:Date.now()};inEnd();if(t)inDrop(t,ids);return}
+ if(nativeDrag()){e.preventDefault();dropOff();return}
+ if(!e.dataTransfer?.files?.length)return;e.preventDefault();dropOff();
+ // 等一下再收：從 Slate 自己拖出去又放回來的，小幫手的通知可能晚一點點才到，不能當成新檔案匯入
+ const fs=[...e.dataTransfer.files];setTimeout(()=>{if(!nativeDrag()&&!IN.ids)importDropped(fs)},150)});
+document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='f'){e.preventDefault();$('#q').focus();$('#q').select()}
+ if(e.key==='Escape'&&$('#cm')){closeMenu();return}
+ // ⌘C：複製選起來的檔案（沒有選就複製正在看詳情的那個）。正在打字或選了文字時照常複製文字。
+ if((e.metaKey||e.ctrlKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='c'){const a=document.activeElement;
+  if(!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))&&!String(getSelection()).trim()&&$('#modal').hidden){const fc=a?.closest?.('.card'),list=(S.sel.size?[...S.sel].map(byId):S.open?[byId(S.open)]:fc?[byId(fc.dataset.id)]:[]).filter(Boolean);if(list.length){e.preventDefault();copyFiles(list);return}}}
+ if(e.key==='Escape'&&!$('#modal').hidden){closeModal();return}
+ if(e.key==='Escape'&&document.activeElement?.id!=='q'){if(S.open)renderDrawer(null);else if(S.sel.size){S.sel.clear();render()}}});
+
+/* ---------- static chrome ---------- */
+$('#mini').innerHTML=icon('chev',15);$('#logo').innerHTML=logoSVG(30);$('#sic').innerHTML=icon('search',17);
+$('#setb .ic').innerHTML=icon('gear',17);
+$('#impb').innerHTML=icon('plus',16)+'匯入';
+$('#pop').innerHTML=`<button data-i="folder"><span class="pi">${icon('folder',18)}</span><span><b>整理一個資料夾</b><span>選一個亂放的資料夾，裡面的素材整個搬進來分類</span></span></button><button data-i="files"><span class="pi">${icon('plus',18)}</span><span><b>選幾個檔案</b><span>複製一份進來，原檔不動；也可以直接拖進視窗</span></span></button><button data-i="watch"><span class="pi">${icon('eye',18)}</span><span><b>監看資料夾</b><span>指定下載資料夾，新素材一出現就自動收進來</span></span></button><button data-i="rescan"><span class="pi">${icon('redo',18)}</span><span><b>重新整理</b><span>你在 Finder 裡自己放進素材庫的檔案也會被認出來</span></span></button>`;
+const fpick=document.createElement('input');fpick.type='file';fpick.multiple=true;fpick.id='fpick';fpick.hidden=true;document.body.append(fpick);fpick.onchange=()=>{importDropped([...fpick.files]);fpick.value=''};
+const rpick=document.createElement('input');rpick.type='file';rpick.accept='.json,application/json';rpick.id='rpick';rpick.hidden=true;document.body.append(rpick);
+rpick.onchange=async()=>{const f=rpick.files[0];rpick.value='';if(!f)return;let r=null;try{r=importRoster(JSON.parse(await f.text()))}catch(e){}
+ if(!r){toast('這不是名單檔。名單檔是從「設定 › 匯出名單」存出來的 .json','warn');return}rosterToast(r);S.redrawSet?.();if($('#modal').hidden)render()};
+
+/* ---------- stars ---------- */
+function stars(){const c=$('#stars'),d=devicePixelRatio||1,w=innerWidth,h=innerHeight;c.width=w*d;c.height=h*d;const x=c.getContext('2d');x.scale(d,d);let s=7;const rnd=()=>{s=(s*16807)%2147483647;return s/2147483647};
+ for(let i=0;i<Math.round(w*h/9000);i++){const r=rnd()<.08?1.3:.7;x.globalAlpha=.25+rnd()*.55;x.fillStyle='#fff';x.beginPath();x.arc(rnd()*w,rnd()*h*.75,r,0,7);x.fill()}}
+stars();addEventListener('resize',stars);
+
+/* ---------- app icon ----------
+   極簡的黑白標誌：白色圓角方塊上兩根圓頭的黑色板條，上面那根從左邊掀起，就是場記板「打板」的那一下。
+   兩根之間有一抹柔霧，像板條落下時的殘影。512 px，留白和圓角照 macOS 圖示的比例。 */
+function drawIcon(){const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');
+ const rr=(X,Y,W,H,R)=>{x.beginPath();x.roundRect(X,Y,W,H,R)};
+ // 一根圓頭的板條：從 (0,0) 往右長 L、半徑 r，繞左端轉 a
+ const stick=(hx,hy,L,r,a,fill)=>{x.save();x.translate(hx,hy);x.rotate(a);x.beginPath();x.roundRect(-r,-r,L+2*r,2*r,r);x.fillStyle=fill;x.fill();x.restore()};
+ x.save();x.shadowColor='rgba(0,0,0,.38)';x.shadowBlur=22;x.shadowOffsetY=10;rr(50,46,412,412,94);x.fillStyle='#fff';x.fill();x.restore();
+ rr(50,46,412,412,94);let g=x.createLinearGradient(0,46,0,458);g.addColorStop(0,'#ffffff');g.addColorStop(1,'#eceef0');x.fillStyle=g;x.fill();
+ x.save();rr(50,46,412,412,94);x.clip();
+ // 柔霧：板條落下的殘影（只在兩根之間）
+ x.filter='blur(26px)';stick(160,268,192,26,-.08,'rgba(206,150,168,.6)');x.filter='blur(17px)';stick(160,264,192,30,-.2,'rgba(104,46,64,.55)');x.filter='blur(9px)';stick(160,260,192,33,-.32,'rgba(20,9,12,.72)');x.filter='none';
+ // 兩根板條
+ stick(160,340,192,36,0,'#0c0c0d');
+ // 上面那根：上緣是清楚的，下緣化進柔霧裡
+ g=x.createLinearGradient(0,-34,0,34);g.addColorStop(0,'#0c0c0d');g.addColorStop(.5,'#0c0c0d');g.addColorStop(1,'rgba(12,12,13,.25)');stick(160,258,192,34,-.42,g);
+ x.restore();
+ return c.toDataURL('image/png')}
+
+/* ---------- demo (preview before install) ---------- */
+const DEMO_PROJS=[{id:'neon',name:'霓虹追緝',dir:'霓虹追緝',c:'#ff8a5c',desc:'賽博龐克動作片'},{id:'summer',name:'夏日來信',dir:'夏日來信',c:'#5cc8ff',desc:'青春文藝短片'},{id:'adv',name:'廣告案',dir:'廣告案',c:'#ffd166',desc:''}];
+const DEMO_CHARS=[['林夏','neon','d0'],['阿凱','neon','d3'],['教授','neon'],['維拉','neon','d10'],['小滿','summer','d7'],['阿嬤','summer']];
+const DEMO=[['char','neon',['林夏'],'林夏 風衣角色卡，銀色短髮','image',2],['scene','neon',[],'雨夜霓虹街道，積水反光','image',3],['clip','neon',['林夏','阿凱'],'天台對峙，兩人拉開距離','video',5,15],['char','neon',['阿凱'],'阿凱 戰術夾克角色卡','image',8],['ref','adv',[],'藍綠色魚群光源特效','image',11],['final','neon',[],'第一集 粗剪','video',20,612],['scene','neon',[],'地下停車場，冷白燈光','image',26],['char','summer',['小滿'],'小滿 夏季制服定妝','image',30],['audio','neon',['教授'],'教授 低沉嗓音音色參考','audio',40,12],['inbox','other',[],'','image',1],['char','neon',['維拉'],'維拉 紅色禮服角色卡','image',50],['scene','summer',[],'海邊小鎮車站，黃昏','image',60],['clip','summer',['小滿'],'小滿騎單車穿過稻田','video',70,15],['ref','neon',[],'高樓頂樓夜景構圖參考','image',80],['doc','adv',[],'廣告案交接文件','doc',90],['char','summer',['阿嬤'],'阿嬤 碎花上衣角色卡','image',95],['clip','neon',['林夏','阿凱','教授'],'三人走出巷口，被跟蹤','video',100,15],['scene','neon',[],'控制室大螢幕，白天','image',110]];
+function demoArt(it){if(it._art)return it._art;const c=document.createElement('canvas');c.width=480;c.height=300;const x=c.getContext('2d');const h=it._h;
+ const g=x.createLinearGradient(0,0,480,300);g.addColorStop(0,`hsl(${h} 45% 22%)`);g.addColorStop(1,`hsl(${(h+40)%360} 50% 8%)`);x.fillStyle=g;x.fillRect(0,0,480,300);
+ const rg=x.createRadialGradient(330,70,0,330,70,260);rg.addColorStop(0,`hsla(${h} 90% 70% / .55)`);rg.addColorStop(1,'transparent');x.fillStyle=rg;x.fillRect(0,0,480,300);
+ x.fillStyle='rgba(0,0,0,.35)';
+ if(it.cat==='char'){x.beginPath();x.arc(150,120,52,0,7);x.fill();x.beginPath();x.ellipse(150,290,110,95,0,Math.PI,0);x.fill();x.beginPath();x.arc(330,95,22,0,7);x.fill();x.fillRect(312,122,36,120);x.beginPath();x.arc(420,95,22,0,7);x.fill();x.fillRect(402,122,36,120)}
+ else if(it.cat==='scene'||it.cat==='inbox'){x.beginPath();x.moveTo(0,230);for(let i=0;i<=480;i+=40)x.lineTo(i,200-((i*37+h)%70));x.lineTo(480,300);x.lineTo(0,300);x.fill();x.fillStyle='rgba(0,0,0,.5)';x.fillRect(0,250,480,50)}
+ else if(it.cat==='ref'){for(let i=0;i<60;i++){x.fillStyle=`hsla(${h+i} 90% 75% / ${.15+(i%5)/10})`;x.beginPath();x.arc((i*97)%480,(i*53)%300,(i%7)+2,0,7);x.fill()}}
+ else{x.fillRect(0,0,480,38);x.fillRect(0,262,480,38);x.beginPath();x.arc(240,150,46,0,7);x.fill();x.fillStyle='rgba(255,255,255,.18)';x.beginPath();x.moveTo(228,128);x.lineTo(262,150);x.lineTo(228,172);x.fill()}
+ return it._art=c.toDataURL('image/jpeg',.82)}
+function startDemo(){S.demo=true;S.set={ai:true,precise:false,watch:'',watchSince:0,projs:DEMO_PROJS.map(p=>({...p})),chars:DEMO_CHARS.map(([name,proj,anchor],i)=>({id:'dc'+i,name,proj,aka:'',desc:'',refs:anchor?[anchor]:[]})),fixes:[],trayFmt:'at'};const now=Date.now();
+ S.items=DEMO.map(([cat,proj,chars,desc,kind,hrs,dur],i)=>({id:'d'+i,rel:'',name:`${desc||'IMG_'+(4021+i)}.${kind==='image'?'png':kind==='video'?'mp4':kind==='audio'?'mp3':'md'}`,orig:'',kind,cat,proj:cat==='inbox'?null:proj,chars,desc,label:'',tags:[],created:now-hrs*3.6e6,added:now-hrs*3.6e6,size:(kind==='video'?24e6:3.2e6),dur:dur??null,thumb:false,st:cat==='inbox'?'thinking':'done',_h:(i*47+150)%360}));
+ S.items[15].chars=[];S.items[15].sug=['阿嬤'];   // 示範「待確認」
+ $('#dnote').hidden=false;S.tray=[];render()}
+
+/* ---------- boot ---------- */
+// 把設定檔整理成程式預期的樣子：新安裝是空白名單（專案、角色都由使用者自己建）；顏色、id 不合格的換掉。
+// 舊版把專案寫死在程式裡、沒有存進設定：從已經在素材庫裡的素材反推回來（資料夾名字就是專案名字），舊素材才不會全部變成「其他」。
+function legacyProjs(){const m=new Map();for(const it of S.items){if(!it.proj||it.proj==='other'||m.has(it.proj))continue;const seg=String(it.rel||'').split('/');
+  if(seg.length>2&&seg[0]!==INBOX&&seg[0]!==OTHER.dir&&REALCATS.some(c=>c.dir===seg[1]))m.set(it.proj,seg[0])}
+ return[...m].map(([id,dir],i)=>({id,name:dir,dir,c:PAL[i%PAL.length],desc:''}))}
+function cleanSet(){const s=S.set,ok=v=>typeof v==='string'&&/^[\w-]{1,40}$/.test(v);let dirty=false;
+ if(!Array.isArray(s.projs)){s.projs=Array.isArray(s.chars)?legacyProjs():[];dirty=true}
+ if(!Array.isArray(s.chars)){s.chars=[];dirty=true}
+ if(!Array.isArray(s.fixes))s.fixes=[];
+ s.projs=s.projs.filter(p=>p&&typeof p.name==='string'&&p.name.trim()&&p.id!=='other'&&p.id!=='all').map((p,i)=>({id:ok(p.id)?p.id:uid(),name:p.name.trim().slice(0,30),dir:safe(p.dir||p.name),c:typeof p.c==='string'&&/^#[0-9a-f]{6}$/i.test(p.c)?p.c:PAL[i%PAL.length],desc:String(p.desc||'').slice(0,120)}));
+ s.chars=s.chars.filter(c=>c&&typeof c.name==='string'&&c.name.trim()).map(c=>({id:ok(c.id)?c.id:uid(),name:c.name.trim(),proj:c.proj!=='other'&&projOf(c.proj)?c.proj:'',aka:String(c.aka||''),desc:String(c.desc||''),refs:(Array.isArray(c.refs)?c.refs:c.anchor?[c.anchor]:[]).filter(x=>typeof x==='string').slice(0,REF_MAX)}));
+ // 以前親手改對的人物圖（舊版沒有參考圖這回事）：第一次開新版時自動收成參考圖
+ if(!s.refSeed){s.refSeed=1;dirty=true;for(const c of s.chars)for(const it of S.items)if(c.refs.length<REF_MAX&&!c.refs.includes(it.id)&&refOK(it,c))c.refs.push(it.id)}
+ if(s.ordBase!=='created'&&s.ordBase!=='added')delete s.ordBase;
+ for(const it of S.items)if(it.ord!=null&&!Number.isFinite(it.ord))delete it.ord;
+ if(dirty)saveSet()}
+async function boot(){try{S.home=await S.desk.os.homedir();
+  const ptr=await readJSON(J(S.home,'.daoyantai.json'),null);S.root=ptr?.root||J(S.home,'Movies','素材庫');
+  await F.mkdir(J(meta(),'thumbs'),{recursive:true});await F.mkdir(J(S.root,INBOX),{recursive:true});
+  if(!ptr)writeJSON(J(S.home,'.daoyantai.json'),{root:S.root}).catch(()=>{});
+  S.set=Object.assign({v:1,ai:true,precise:false,watch:'',watchSince:0,chars:null,projs:null,fixes:[],trayFmt:'at'},await readJSON(J(meta(),'settings.json'),{}));
+  const idx=await readJSON(J(meta(),'index.json'),{items:[]});S.items=Array.isArray(idx.items)?idx.items:[];
+  cleanSet();setSort(S.set.sort,true);
+  S.ready=true;render();
+  for(const it of S.items)if(it.st==='new'||it.st==='thinking'){it.st='new';enqueue(it)}
+  rescan(false);setInterval(()=>rescan(false),180000);setInterval(poll,8000);poll();dragStart()}
+ catch(e){gate(`<div><h3>素材庫打不開</h3><p>${esc(e.message||String(e))}</p></div>`,true)}}
+function gate(html,center){const g=$('#gate');g.innerHTML=html;g.hidden=false;g.classList.toggle('center',!!center);document.documentElement.classList.toggle('gated',!center)}
+function ungate(){$('#gate').hidden=true;document.documentElement.classList.remove('gated')}
+(async()=>{render();
+ const C=window.claude;
+ if(!C){startDemo();gate(`<div style="flex:1"><h3>這是 Slate 的預覽</h3><p>在 Claude 桌面 App 裡打開這個頁面，從選單選「安裝成 App」，就能管理你電腦上的素材。</p></div>`);return}
+ S.sampleP=C.use('sample').then(s=>{S.sample=s;return s},()=>{S.sample=null;return null});
+ const desk=await C.use('desktop').catch(()=>null);
+ if(!desk?.fs){startDemo();
+  // 安裝／打開的按鈕。Claude 回「沒成功」時不能把人丟在沒有按鈕的畫面：重新問一次現在的狀態再給一次按鈕。
+  // （實際遇過：舊的 App 被刪掉，Claude 的清單還記著它，頁面顯示「已經裝好」；按打開 → 失敗 → 清單這時才更新成「可以安裝」。）
+  const offer=(st,note)=>{const open=st==='installed'&&desk?.install?.open,tip=note?esc(note)+' ':'';
+   if(open||st==='available'){gate(`<div style="flex:1"><h3>${open?'Slate 已經裝在這台電腦上':'把 Slate 裝成 Mac App'}</h3><p>${tip}${open?'按右邊的按鈕打開它。':'裝好之後，它會在「影片」資料夾建一個素材庫，幫你整理參考圖、場景、角色卡、生成片段和成片。'}</p></div><div class="gb"><button class="btn pri" id="gbtn">${open?'打開 App':'安裝成 App'}</button></div>`);
+    $('#gbtn').onclick=async()=>{const r=await desk.install[open?'open':'request']().catch(()=>'failed');
+     if(r==='opened'||r==='cancelled')return;
+     if(r==='installed'){offer('installed',open?'':'正在安裝，裝好之後可以從這裡打開。');return}
+     offer(await desk.install.state().catch(()=>'unavailable'),open?'剛剛打不開，這台電腦上的 App 可能已經被刪掉了。':'剛剛沒有裝成功，再試一次。')}}
+   else gate(`<div style="flex:1"><h3>這是 Slate 的預覽</h3><p>${tip}這個頁面要在 Claude 桌面 App 裡安裝成 App 才能用：在 Mac 上的 Claude 打開它，從右上角的選單選「安裝成 App」。</p></div>`)};
+  offer(await desk?.install?.state?.().catch(()=>'unavailable'));return}
+ S.desk=desk;F=desk.fs;
+ desk.app.dock.setIcon(drawIcon()).catch(()=>{});
+ desk.window.setOptions(WOPT).then(async()=>{const o=await desk.window.getOptions().catch(()=>null);if(o?.applied?.vibrancy)document.documentElement.classList.add('vibrant')}).catch(()=>{});
+ const st=await desk.permissions.state('full-access').catch(()=>'unavailable');
+ if(st==='granted'){boot();return}
+ const ask=()=>{if(st==='denied'){gate(`<div style="max-width:420px"><h3>Slate 需要存取檔案</h3><p>之前選了不允許。打開權限設定，把「完整存取」打開，它才能把素材搬進素材庫、產生縮圖。</p></div><div class="gb"><button class="btn pri" id="gbtn">打開權限設定</button></div>`,true);$('#gbtn').onclick=()=>desk.permissions.manage().then(async()=>{if(await desk.permissions.state('full-access')==='granted'){ungate();boot()}}).catch(()=>{});return}
+  if(st==='unavailable'){gate(`<div style="max-width:420px"><h3>現在拿不到檔案權限</h3><p>可能是 Claude 還在登入，或選到別的組織。等一下重新打開這個 App 再試。</p></div>`,true);return}
+  gate(`<div style="max-width:440px"><div class="logo" style="margin:0 auto 14px;width:66px;height:66px;border-radius:19px">${logoSVG(50)}</div><h3>開始用 Slate</h3><p>它會在「影片」資料夾建一個「素材庫」，把你匯入的素材搬進去按分類放好，並用 macOS 內建工具產生縮圖。接下來會問你是否允許它存取檔案。</p></div><div class="gb"><button class="btn pri" id="gbtn">允許並開始</button></div>`,true);
+  $('#gbtn').onclick=async()=>{const r=await desk.permissions.request(['full-access']).catch(()=>null);if(r?.['full-access']==='granted'){ungate();boot()}else toast('沒有拿到檔案權限，Slate 沒辦法整理素材','warn')}};
+ ask()})();
+}
+</script>
+</body>
+</html>

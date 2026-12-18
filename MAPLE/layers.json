@@ -1,0 +1,351 @@
+{
+  "01": {
+    "name": "蓄力启动",
+    "anchor": 2.25,
+    "duration": 4.25,
+    "layers": [
+      {
+        "role": "Riser",
+        "id": "0d368c25837633def5fe",
+        "sha": "34d5970c35785bae4ef5ea88c1780e371f73a0cb661e4b602295b6604460191e",
+        "cut": 4.66,
+        "end": 7.31,
+        "marker": 6.89,
+        "delta": -0.07,
+        "level": -21.0,
+        "hp": 205,
+        "lp": 12300,
+        "fade_in": 0.55,
+        "fade_out": 0.36,
+        "pan": -0.08
+      },
+      {
+        "role": "Whoosh",
+        "id": "e0b9f1e1056c313cf375",
+        "sha": "c6c0476af3f016f4265fb25214264234fe01d9a155b98a3ee749af60e4fd247b",
+        "cut": 0.14,
+        "end": 1.89,
+        "marker": 0.648,
+        "delta": -0.03,
+        "level": -15.8,
+        "hp": 57,
+        "lp": 16100,
+        "fade_in": 0.03,
+        "fade_out": 0.24,
+        "pan": 0.17
+      }
+    ]
+  },
+  "02": {
+    "name": "重击碰撞",
+    "anchor": 0.64,
+    "duration": 3.6,
+    "layers": [
+      {
+        "role": "Hit",
+        "id": "469ebee03079326a084a",
+        "sha": "2c01d67cae1a9818a8618e8381d89e9f81151ea257c54aff60ec0ca616a861dd",
+        "cut": 0,
+        "end": 1.7,
+        "marker": 0.069,
+        "delta": 0,
+        "level": -15.3,
+        "hp": 195,
+        "lp": 15100,
+        "fade_in": 0.002,
+        "fade_out": 0.62,
+        "pan": 0.05
+      },
+      {
+        "role": "Boom",
+        "id": "2308f245e866545fcad8",
+        "sha": "f132e30f0f5d29c4be09504d748ab8a7d3466bc5a7479056754f24eef9eab702",
+        "cut": 0.02,
+        "end": 2.87,
+        "marker": 0.084,
+        "delta": 0.027,
+        "level": -13.3,
+        "hp": 30,
+        "lp": 216,
+        "fade_in": 0.01,
+        "fade_out": 0.46,
+        "pan": 0
+      }
+    ]
+  },
+  "03": {
+    "name": "宏大揭晓",
+    "anchor": 3.4,
+    "duration": 8.1,
+    "layers": [
+      {
+        "role": "Riser",
+        "id": "5fbfc7aaee64d71b8d2a",
+        "sha": "259b233e8327d459ec2a878e1f33dc0529bbf2523f06141f2a801fbdb9a087f4",
+        "cut": 3.96,
+        "end": 7.31,
+        "marker": 7.08,
+        "delta": -0.19,
+        "level": -22.2,
+        "hp": 390,
+        "lp": 9650,
+        "fade_in": 0.63,
+        "fade_out": 0.2,
+        "pan": -0.06
+      },
+      {
+        "role": "Braam",
+        "id": "f5aa65fed6580f5fff91",
+        "sha": "addc90462acf5e165ffeaedc4b898ae9b7b5bb01166c51e88389739bdde51134",
+        "cut": 0.05,
+        "end": 7.2,
+        "marker": 1.83,
+        "delta": -0.015,
+        "level": -18.3,
+        "hp": 103,
+        "lp": 6050,
+        "fade_in": 0.25,
+        "fade_out": 0.76,
+        "pan": 0.05
+      },
+      {
+        "role": "Boom",
+        "id": "25aedae28647c8142d93",
+        "sha": "0ea016f6e8f43da1ca04a510d9fcbf4f5a1ba2316ecef1e3cd6d675b348789b1",
+        "cut": 0,
+        "end": 4.6,
+        "marker": 0.002,
+        "delta": 0.021,
+        "level": -13.8,
+        "hp": 29,
+        "lp": 1100,
+        "fade_in": 0.001,
+        "fade_out": 0.85,
+        "pan": 0
+      }
+    ]
+  },
+  "04": {
+    "name": "科技启动",
+    "anchor": 1.65,
+    "duration": 4.4,
+    "layers": [
+      {
+        "role": "Reverse",
+        "id": "c7b69914c8c4193950ec",
+        "sha": "a8caeb21105a05bcfbd593dd494b1d38ddfc3bb910dccc84fe5b35a8cca493bd",
+        "cut": 3.9,
+        "end": 5.56,
+        "marker": 5.51,
+        "delta": -0.091,
+        "level": -22,
+        "hp": 390,
+        "lp": 13850,
+        "fade_in": 0.18,
+        "fade_out": 0.063,
+        "pan": -0.22
+      },
+      {
+        "role": "Hit",
+        "id": "67ab5ac835a6110da604",
+        "sha": "2eb46f5292399f0a9b91bbc89b1db9ca8aeae32b82da55cff974cb10eea6ea00",
+        "cut": 0,
+        "end": 0.606,
+        "marker": 0.151,
+        "delta": 0.0,
+        "level": -15.6,
+        "hp": 167,
+        "lp": 15100,
+        "fade_in": 0.001,
+        "fade_out": 0.1,
+        "pan": 0.12
+      },
+      {
+        "role": "Pulse",
+        "id": "498f483297940f3aad8f",
+        "sha": "a56965c951aedee6cd5cd3272a92d4b80dc45d3dc4ee4bae23c1f4c64055d981",
+        "cut": 0,
+        "end": 2.6,
+        "marker": 0.02,
+        "delta": 0.1,
+        "level": -18,
+        "hp": 61,
+        "lp": 2440,
+        "fade_in": 0.002,
+        "fade_out": 0.48,
+        "pan": 0
+      },
+      {
+        "role": "Pulse",
+        "id": "7f39b5274654d4dfe676",
+        "sha": "dcf68143e881fb5b09fa30476cf563c773f773c908f7857590fff0a91507cbbb",
+        "cut": 0,
+        "end": 0.94,
+        "marker": 0.02,
+        "delta": 0.23,
+        "level": -26.2,
+        "hp": 510,
+        "lp": 11600,
+        "fade_in": 0.001,
+        "fade_out": 0.22,
+        "pan": 0.31
+      }
+    ]
+  },
+  "05": {
+    "name": "悬疑突转",
+    "anchor": 4.7,
+    "duration": 7.2,
+    "layers": [
+      {
+        "role": "Drone",
+        "id": "9a87af6572b1e37806b1",
+        "sha": "4f215bf22aac3ea599f260d542abf95e3a4d40159130fde27fc16c0ef257302d",
+        "cut": 0.3,
+        "end": 4.32,
+        "marker": 0.36,
+        "delta": -4.55,
+        "level": -26.8,
+        "hp": 68,
+        "lp": 3500,
+        "fade_in": 0.58,
+        "fade_out": 0.17,
+        "pan": 0
+      },
+      {
+        "role": "Pulse",
+        "id": "b71118164b9f341c63c6",
+        "sha": "59b24195871b8fb24816c1d789162e691685e9c15730f633751c6d678607bd6b",
+        "cut": 0.035,
+        "end": 4.016,
+        "marker": 0.1,
+        "delta": -4.375,
+        "level": -19.8,
+        "hp": 43,
+        "lp": 4470,
+        "fade_in": 0.06,
+        "fade_out": 0.088,
+        "pan": 0.07
+      },
+      {
+        "role": "Stinger",
+        "id": "5b92218c82626b6eff62",
+        "sha": "ae2218105703b3844c8c40ad302ebb24fad148b5e661b8a2ad65627434a00df5",
+        "cut": 0.315,
+        "end": 2.945,
+        "marker": 0.505,
+        "delta": 0.0,
+        "level": -17.2,
+        "hp": 135,
+        "lp": 11600,
+        "fade_in": 0.07,
+        "fade_out": 0.71,
+        "pan": -0.11
+      }
+    ]
+  },
+  "06": {
+    "name": "失重断电",
+    "anchor": 0.9,
+    "duration": 4.8,
+    "layers": [
+      {
+        "role": "BassDrop",
+        "id": "cb4c51d01bc7fc301de5",
+        "sha": "55e88b4d9271b2f5cf8c1c53fd1ca49d1fd1634c54ad6665f8caa53514cad099",
+        "cut": 0.03,
+        "end": 3.82,
+        "marker": 0.194,
+        "delta": 0.0,
+        "level": -14.5,
+        "hp": 28,
+        "lp": 370,
+        "fade_in": 0.009,
+        "fade_out": 0.42,
+        "pan": 0
+      },
+      {
+        "role": "Downer",
+        "id": "7a393b5cc9139275c945",
+        "sha": "032f3a2077e4cba0bbd47d7cd0d7578ff49748eed60bf4d74e1dfe975305b137",
+        "cut": 1.4,
+        "end": 5.99,
+        "marker": 2.33,
+        "delta": -0.025,
+        "level": -18.5,
+        "hp": 136,
+        "lp": 12400,
+        "fade_in": 0.27,
+        "fade_out": 0.65,
+        "pan": 0.09
+      }
+    ]
+  },
+  "07": {
+    "name": "生活细节",
+    "anchor": 2.6,
+    "duration": 5.5,
+    "layers": [
+      {
+        "role": "Ambience",
+        "id": "ca1aded41335ec45d927",
+        "sha": "997d6e16268eaa87b7fed3e3192d18f4cd4676deb0deb0bddf525ae734c8685c",
+        "cut": 0.04,
+        "end": 5.53,
+        "marker": 0.41,
+        "delta": -2.23,
+        "level": -31,
+        "hp": 62,
+        "lp": 5600,
+        "fade_in": 0.29,
+        "fade_out": 0.43,
+        "pan": 0
+      },
+      {
+        "role": "Foley",
+        "id": "e8152d9cf36da1c83f95",
+        "sha": "4b742c14a7a5f063844115fd137b69a4d9be002de1804673e732123e221f42f4",
+        "cut": 0.34,
+        "end": 1.945,
+        "marker": 0.43,
+        "delta": -1.81,
+        "level": -22.8,
+        "hp": 138,
+        "lp": 11900,
+        "fade_in": 0.098,
+        "fade_out": 0.26,
+        "pan": -0.32
+      },
+      {
+        "role": "Foley",
+        "id": "71250572646e6392fdba",
+        "sha": "f8a5b6b252d5d7134b8dd24a739f4f4ec8f8625839e432cdff86a1bd125e75f0",
+        "cut": 0.4,
+        "end": 1.667,
+        "marker": 1.137,
+        "delta": 0,
+        "level": -23.5,
+        "hp": 520,
+        "lp": 12200,
+        "fade_in": 0.207,
+        "fade_out": 0.19,
+        "pan": 0.13
+      },
+      {
+        "role": "Foley",
+        "id": "0a9fe072a7f4bfdf27df",
+        "sha": "aa78815c22db700eaab4d1d5b4a3b03177c9211d0daebed724bc7b9dd170a0d6",
+        "cut": 0.14,
+        "end": 0.8,
+        "marker": 0.256,
+        "delta": 1.032,
+        "level": -20.8,
+        "hp": 113,
+        "lp": 10900,
+        "fade_in": 0.012,
+        "fade_out": 0.1,
+        "pan": 0.28
+      }
+    ]
+  }
+}

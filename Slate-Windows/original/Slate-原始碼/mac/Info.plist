@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleName</key><string>Slate</string>
+	<key>CFBundleDisplayName</key><string>Slate</string>
+	<key>CFBundleIdentifier</key><string>app.slate.library</string>
+	<key>CFBundleExecutable</key><string>Slate</string>
+	<key>CFBundlePackageType</key><string>APPL</string>
+	<key>CFBundleShortVersionString</key><string>0.2</string>
+	<key>CFBundleVersion</key><string>2</string>
+	<key>CFBundleIconFile</key><string>AppIcon</string>
+	<key>LSMinimumSystemVersion</key><string>13.0</string>
+	<key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
+	<key>NSHighResolutionCapable</key><true/>
+	<key>NSPrincipalClass</key><string>NSApplication</string>
+	<key>CFBundleDevelopmentRegion</key><string>zh_TW</string>
+	<key>NSDownloadsFolderUsageDescription</key><string>Slate 會把你指定的資料夾（通常是「下載」）裡的新素材搬進素材庫。</string>
+	<key>NSDesktopFolderUsageDescription</key><string>Slate 要讀取你從桌面匯入的素材。</string>
+	<key>NSDocumentsFolderUsageDescription</key><string>Slate 要讀取你從「文件」匯入的素材。</string>
+	<key>NSRemovableVolumesUsageDescription</key><string>Slate 要讀取外接硬碟裡的素材。</string>
+	<key>NSNetworkVolumesUsageDescription</key><string>Slate 要讀取網路磁碟裡的素材。</string>
+</dict>
+</plist>

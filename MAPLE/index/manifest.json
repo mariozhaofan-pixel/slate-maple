@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "archive": "MAPLE-index.zip",
+  "bytes": 29695217,
+  "sha256": "d2f8d533adbaed7201d27d3c6dc1dcb9a4294cf9284c6d7c7c3bba7e5c0053a3",
+  "database_sha256": "7d2c37266056b1f328ed9770000927b8cbaef0a710e4a5e525ab316b6b744ed3",
+  "counts": {
+    "total": 25210,
+    "usable": 25173,
+    "unique": 23249,
+    "statuses": {
+      "error": 18,
+      "ok": 25173,
+      "silent": 19
+    },
+    "premium": 383,
+    "premium_reviewed": 383,
+    "midi": 142,
+    "audio_checked": 3378,
+    "reviewed": 2239,
+    "transcribed": 257,
+    "classes": 454,
+    "passages": 15588
+  }
+}

@@ -1,0 +1,11 @@
+/node_modules/
+/dist/
+/build/
+/app/library.js
+/app/index.html
+*.log
+.env
+.env.*
+openai.json
+.daoyantai.json
+
