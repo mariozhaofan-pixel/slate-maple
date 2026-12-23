@@ -9,6 +9,7 @@ import tempfile
 
 import numpy as np
 from media import R, picture, base_audio, new_output, read_audio, wav, measure
+from subtitles import export_srt, read_cues
 
 BUSES = ('DX', 'FX', 'BG', 'UI', 'MX')
 CEILING = -1.5
@@ -122,11 +123,17 @@ def insert(e, root, n, buses, ids):
                 **({'speaker': e['speaker']} if 'speaker' in e else {}))
 
 
-def render(plan, only_speaker=None):
+def load_plan(plan):
     obj = json.loads(plan.read_text(encoding='utf-8-sig'), object_pairs_hook=unique)
-    fields(obj, 'version picture audio_index base base_db base_curve protect events',
+    fields(obj, 'version picture audio_index base base_db base_curve protect events subtitles',
            'version picture events')
     require(type(obj['version']) is int and obj['version'] == 1, '需要 version 1')
+    return obj
+
+
+def render(plan, only_speaker=None, *, obj=None):
+    if obj is None:
+        obj = load_plan(plan)
     src = path_of(plan.parent, obj['picture'])
     index = obj.get('audio_index')
     require(index is None or (type(index) is int and index >= 0), 'audio_index 应为流索引')
@@ -249,7 +256,7 @@ def cast_tracks(plan, info, gain, out, events):
 
 
 
-def export(src, info, buses, events, locks, dest, video, cast_plan=None):
+def export(src, info, buses, events, locks, dest, video, cast_plan=None, cues=None):
     total = np.zeros((info['samples'], 2), np.float64)
     for track in buses.values():
         total += track
@@ -303,6 +310,10 @@ def export(src, info, buses, events, locks, dest, video, cast_plan=None):
     if report.get('cast'):
         notes.append('逐角剪辑时用 DX_BY_ROLE 中全部角色轨替换 DX.wav。两套对白互斥。原混 BASE 内的人声仍在原轨。')
         notes.extend(m['file']+'　'+m['speaker'] for m in report['cast'])
+    if cues:
+        name = 'preview.srt' if video else 'MASTER.srt'
+        report['subtitles'] = export_srt(out / name, cues)
+        notes.append(f'外挂字幕 {name} 共 {len(cues)} 条，按画面零点导入字幕轨。')
     if report['silent']:
         notes.append('注意：本次总混为全静音，请检查源、事件与保护区。')
     if video and report['preview']['extra_gain_db']:
@@ -329,7 +340,16 @@ def main():
         parser.error('--cast 需要 --out')
     if args.preview and args.check:
         parser.error('--preview 需要 --out')
-    src, info, buses, events, locks = render(args.plan.resolve(strict=True))
+    plan = args.plan.resolve(strict=True)
+    obj = load_plan(plan)
+    src, info, buses, events, locks = render(plan, obj=obj)
+    cues = []
+    if 'subtitles' in obj:
+        cues = read_cues(path_of(plan.parent, obj['subtitles']), info['duration'])
+        if cues:
+            print(f'无标点字幕 {len(cues)} 条，请按最终声音复核')
+        else:
+            print('听写表为空，本次不导出 SRT。成片有对白时请先按实听补齐。')
     if args.check:
         print(f"OK {info['samples']} samples · {len(events)} events · {list(buses)}")
         for e in events:
@@ -337,7 +357,7 @@ def main():
                 print(f"注意：{e['id']} 落点在保护区。")
     else:
         export(src, info, buses, events, locks, args.out, args.preview,
-               args.plan.resolve(strict=True) if args.cast else None)
+               plan if args.cast else None, cues=cues)
 
 
 if __name__ == '__main__':

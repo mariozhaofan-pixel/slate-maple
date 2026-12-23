@@ -8,12 +8,15 @@
 |构建 Slate 1.3.3|[Windows 工程](Slate-Windows/README.md) · [使用说明](Slate-Windows/使用说明.md) · [模型路由](Slate-Windows/Slate-自动路由规则.md)|
 |给另一台机器恢复索引|[索引快照](MAPLE/index/MAPLE-index.zip) · [校验值及统计](MAPLE/index/manifest.json) · [恢复脚本](MAPLE/restore.py)|
 |做台词和分轨|[表演、对画与审听](skills/short-film-sound-director/references/performance.md) · [混音计划](skills/short-film-sound-director/references/workbench.md)|
+|随片交付无标点 SRT|[回听、断句、导出和校验](skills/short-film-sound-director/references/workbench.md#srt)|
 
 ## 安装 Skill
 
 将 ZIP 解压到 Codex 的 skills 目录，确保路径为 `~/.codex/skills/short-film-sound-director/SKILL.md`，没有双层同名目录。也可以复制仓库中同名子目录。保留自己改过的版本。Windows 建议 Python 3.12、NumPy、PyAV 和 PATH 中的 FFmpeg、ffprobe。使用即梦时另需已授权的 dreamina-canvas，使用 Suno 时在宿主连接官方 Suno MCP。默认不上传本地素材，不含服务密钥。
 
 在新会话中可直接说「用 $short-film-sound-director 给这条粗剪做配音。保留原先演得好的对白，优先用本地音效，交分角色人声、音乐、动作、环境、总混和对画版。」按本项目实际权限和缺口选用服务。只要干声、只找音效或只补局部时可单独指定。
+
+配音或整片声音交付默认附一份独立的 UTF-8 SRT。按最终听到的对白和旁白自然断句，字幕正文无标点，时码与画面零点对齐。全片没有台词时不生成空字幕。
 
 ## 恢复 MAPLE
 

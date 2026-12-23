@@ -1,4 +1,4 @@
 interface:
   display_name: "短片声音导演"
-  short_description: "电影与短片配音、选乐和声音设计，交付对画总混与分角色对白"
-  default_prompt: "用 $short-film-sound-director 看完这条成片，保留有效原声，按剧情决定配音、音效、配乐和留白，交付分轨与对画试听。"
+  short_description: "电影与短片配音、选乐和声音设计，交付对画总混、分角色对白和无标点 SRT 字幕"
+  default_prompt: "用 $short-film-sound-director 看完并听完这条成片，保留有效原声，按剧情决定配音、音效、配乐和留白，交付分轨、对画试听和按实听校时的无标点 SRT。"

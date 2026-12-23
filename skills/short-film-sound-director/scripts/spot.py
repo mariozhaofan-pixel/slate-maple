@@ -10,6 +10,7 @@ from pathlib import Path
 
 import numpy as np
 from media import R, base_audio, new_output, picture, wav
+from subtitles import HEADER as SUBTITLE_HEADER
 
 
 def table(path, header, rows):
@@ -118,6 +119,7 @@ def main():
     p.add_argument("--gap", type=float, default=2., help="picture sampling interval in seconds, plus scene changes")
     p.add_argument("--audio-index", type=int, help="global input stream index")
     p.add_argument("--listen", action="store_true", help="also write 24-second stereo WAV pieces")
+    p.add_argument("--no-sheets", action="store_true", help="watch the original directly, skip stills and contact sheets")
     args = p.parse_args()
     if not math.isfinite(args.gap) or args.gap < .01:
         p.error("--gap must be at least 0.01 seconds")
@@ -126,15 +128,16 @@ def main():
     out = new_output(args.out)
     has_sound = info["audio_index"] is not None
     dump(out / "picture.json", info)
-    n = sheets(src, info, out, args.gap)
+    n = 0 if args.no_sheets else sheets(src, info, out, args.gap)
     audio = base_audio(src, info)
     maximum, changes = levels(audio, out)
     if args.listen:
         listen(audio, maximum, out)
     table(out / "spotting.tsv", "入秒 出秒 观众知情与视点 画面动作 已有声音 前景 撤掉 触发点 素材或声线 回听结论", [])
+    table(out / "subtitles.tsv", SUBTITLE_HEADER, [])
     dump(out / "mix.json", dict(version=1, picture=str(src), audio_index=info["audio_index"],
                                 base="keep" if has_sound else "mute", base_db=0, base_curve=[],
-                                protect=[], events=[]))
+                                protect=[], events=[], subtitles="subtitles.tsv"))
     if not has_sound:
         print("No audio stream. Level/monitor data represent silence.")
     print(f"{n} frame samples, {changes} level changes to review. Watch and listen to the full film. {out}")
